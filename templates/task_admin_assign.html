@@ -1,0 +1,197 @@
+{% set page_name = "task_admin_assign" %}
+{% extends "layout/basic.html" %}
+{% block content %}
+{% include "partials/task_styles.html" %}
+
+<div class="task-page">
+  <div class="row">
+    <div class="medium-12 columns">
+      <div class="task-page-header">
+        <h1 class="task-page-title">
+          <span class="icon icon-users"></span>
+          {{ _('Assign Task') }}: {{ task.title }}
+        </h1>
+        <a href="{{ url('task_admin_list') }}" class="task-btn task-btn--outline">
+          <span class="icon icon-back"></span>
+          {{ _('Back') }}
+        </a>
+      </div>
+
+      <div class="row">
+        <div class="medium-4 columns">
+          <!-- 任务信息 -->
+          <div class="task-card" style="margin-bottom: 1.5rem;">
+            <div class="task-card__header">
+              <h2 class="task-card__title">
+                <span class="icon icon-info"></span>
+                {{ _('Task Information') }}
+              </h2>
+            </div>
+            <div class="task-card__body">
+              <div style="margin-bottom: 1rem;">
+                <div style="color: var(--task-muted); font-size: 0.75rem;">{{ _('Task Name') }}</div>
+                <div style="font-weight: 500;">{{ task.title }}</div>
+              </div>
+              <div style="margin-bottom: 1rem;">
+                <div style="color: var(--task-muted); font-size: 0.75rem;">{{ _('Task Points') }}</div>
+                <div>{{ task.points | length }} {{ _('points') }}</div>
+              </div>
+              <div style="margin-bottom: 1rem;">
+                <div style="color: var(--task-muted); font-size: 0.75rem;">{{ _('Current Assignments') }}</div>
+                <div>{{ assignmentCount }}</div>
+              </div>
+              {% if task.maxAssignments %}
+              <div style="margin-bottom: 1rem;">
+                <div style="color: var(--task-muted); font-size: 0.75rem;">{{ _('Max Assignments') }}</div>
+                <div>{{ task.maxAssignments }}</div>
+              </div>
+              {% endif %}
+              <div>
+                <div style="color: var(--task-muted); font-size: 0.75rem;">{{ _('Status') }}</div>
+                <div>
+                  {% if task.isActive %}
+                  <span class="task-badge task-badge--success">{{ _('Active') }}</span>
+                  {% else %}
+                  <span class="task-badge task-badge--secondary">{{ _('Inactive') }}</span>
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 批量分配 -->
+          <div class="task-card">
+            <div class="task-card__header">
+              <h2 class="task-card__title">
+                <span class="icon icon-add"></span>
+                {{ _('Batch Assign') }}
+              </h2>
+            </div>
+            <div class="task-card__body">
+              <form method="post" action="{{ url('task_admin_assign', taskId=task._id) }}">
+                <input type="hidden" name="action" value="add">
+                
+                <div class="task-form-group">
+                  <label class="task-label">{{ _('User IDs') }}</label>
+                  <textarea name="uids" class="task-textarea" rows="4"
+                            placeholder="{{ _('Enter user IDs, one per line or separated by comma') }}"></textarea>
+                </div>
+                
+                <div class="task-form-group">
+                  <label class="task-label">{{ _('Assign Note') }}</label>
+                  <input type="text" name="note" class="task-input"
+                         placeholder="{{ _('Optional note for this assignment') }}">
+                </div>
+                
+                <button type="submit" class="task-btn task-btn--primary" style="width: 100%;">
+                  <span class="icon icon-add"></span>
+                  {{ _('Assign Users') }}
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <div class="medium-8 columns">
+          <!-- 已分配用户列表 -->
+          <div class="task-card">
+            <div class="task-card__header">
+              <h2 class="task-card__title">
+                <span class="icon icon-users"></span>
+                {{ _('Assigned Users') }} ({{ assignments | length }})
+              </h2>
+              <form method="get" style="display: flex; gap: 0.5rem;">
+                <input type="text" name="search" class="task-input" style="width: auto; padding: 0.5rem;"
+                       placeholder="{{ _('Search user...') }}" value="{{ search if search else '' }}">
+                <button type="submit" class="task-btn task-btn--sm task-btn--outline">
+                  <span class="icon icon-search"></span>
+                </button>
+              </form>
+            </div>
+            <div class="task-card__body" style="padding: 0;">
+              {% if assignments | length > 0 %}
+              <div class="task-table-wrapper">
+                <table class="task-table">
+                  <thead>
+                    <tr>
+                      <th>{{ _('User') }}</th>
+                      <th>{{ _('Type') }}</th>
+                      <th>{{ _('Progress') }}</th>
+                      <th>{{ _('Status') }}</th>
+                      <th>{{ _('Assigned Time') }}</th>
+                      <th style="width: 80px; text-align: center;">{{ _('Actions') }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {% for assignment in assignments %}
+                    <tr class="task-animate-in">
+                      <td>
+                        <div style="display: flex; align-items: center; gap: 0.5rem;">
+                          <img src="{{ users[assignment.uid].avatarUrl if users[assignment.uid] else '' }}" 
+                               alt="" style="width: 32px; height: 32px; border-radius: 50%;">
+                          <div>
+                            <div style="font-weight: 500;">{{ users[assignment.uid].uname if users[assignment.uid] else 'Unknown' }}</div>
+                            <div style="font-size: 0.75rem; color: var(--task-muted);">UID: {{ assignment.uid }}</div>
+                          </div>
+                        </div>
+                      </td>
+                      <td>
+                        {% if assignment.assignedBy %}
+                        <span class="task-badge task-badge--info">{{ _('Admin Assigned') }}</span>
+                        {% else %}
+                        <span class="task-badge task-badge--secondary">{{ _('Self Claimed') }}</span>
+                        {% endif %}
+                      </td>
+                      <td>
+                        {% set completedCount = assignment.completedPoints | length if assignment.completedPoints else 0 %}
+                        {% set totalCount = task.points | length %}
+                        <div class="task-progress" title="{{ completedCount }}/{{ totalCount }}">
+                          <div class="task-progress__bar" style="width: {{ (completedCount / totalCount * 100) if totalCount > 0 else 0 }}%;"></div>
+                        </div>
+                        <div style="font-size: 0.75rem; color: var(--task-muted); margin-top: 0.25rem;">
+                          {{ completedCount }}/{{ totalCount }}
+                        </div>
+                      </td>
+                      <td>
+                        {% if assignment.isCompleted %}
+                        <span class="task-badge task-badge--success">{{ _('Completed') }}</span>
+                        {% else %}
+                        <span class="task-badge task-badge--warning">{{ _('In Progress') }}</span>
+                        {% endif %}
+                      </td>
+                      <td>
+                        <div style="font-size: 0.875rem;">{{ datetimeSpan(assignment.assignedAt, false, 'YYYY-MM-DD HH:mm') | safe }}</div>
+                        {% if assignment.note %}
+                        <div style="font-size: 0.75rem; color: var(--task-muted);">{{ assignment.note }}</div>
+                        {% endif %}
+                      </td>
+                      <td style="text-align: center;">
+                        <form method="post" style="display: inline;" onsubmit="return confirm('{{ _('Confirm remove this assignment?') }}');">
+                          <input type="hidden" name="action" value="remove">
+                          <input type="hidden" name="assignmentId" value="{{ assignment._id }}">
+                          <button type="submit" class="task-btn task-btn--sm task-btn--ghost" style="color: var(--task-danger);">
+                            <span class="icon icon-delete"></span>
+                          </button>
+                        </form>
+                      </td>
+                    </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+              {% else %}
+              <div class="task-empty">
+                <div class="task-empty__icon">
+                  <span class="icon icon-users" style="font-size: 3rem; color: var(--task-muted);"></span>
+                </div>
+                <div class="task-empty__text">{{ _('No users assigned to this task yet') }}</div>
+              </div>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

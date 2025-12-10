@@ -1,0 +1,109 @@
+{% set page_name = "task_admin_list" %}
+{% extends "layout/basic.html" %}
+{% import "components/paginator.html" as paginator with context %}
+{% block content %}
+{% include "partials/task_styles.html" %}
+
+<div class="task-page">
+  <div class="row">
+    <div class="medium-12 columns">
+      <div class="task-page-header">
+        <h1 class="task-page-title">
+          <span class="icon icon-flag"></span>
+          {{ _('Task Management') }}
+        </h1>
+        <a href="{{ url('task_admin_create') }}" class="task-btn task-btn--primary task-btn--lg">
+          <span class="icon icon-add"></span>
+          {{ _('Create Task') }}
+        </a>
+      </div>
+
+      <div class="task-card">
+        <div class="task-card__body" style="padding: 0;">
+          {% if not tasks or tasks.length == 0 %}
+          <div class="task-empty">
+            <div class="task-empty__icon">📋</div>
+            <div class="task-empty__text">{{ _('No tasks available') }}</div>
+            <a href="{{ url('task_admin_create') }}" class="task-btn task-btn--primary" style="margin-top: 1rem;">
+              {{ _('Create Task') }}
+            </a>
+          </div>
+          {% else %}
+          <table class="task-table">
+            <thead>
+              <tr>
+                <th style="width: 30%;">{{ _('Task Name') }}</th>
+                <th style="width: 15%;">{{ _('Task Points') }}</th>
+                <th style="width: 10%;">{{ _('Status') }}</th>
+                <th style="width: 15%;">{{ _('Assignments') }}</th>
+                <th style="width: 15%;">{{ _('Created By') }}</th>
+                <th style="width: 15%;">{{ _('Actions') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for task in tasks %}
+              <tr>
+                <td>
+                  <div style="font-weight: 500;">{{ task.title }}</div>
+                  <div style="font-size: 0.75rem; color: var(--task-muted); margin-top: 0.25rem;">
+                    {% if task.startDate or task.endDate %}
+                      {% if task.startDate %}{{ task.startDate.toISOString().slice(0,10) }}{% endif %}
+                      ~
+                      {% if task.endDate %}{{ task.endDate.toISOString().slice(0,10) }}{% endif %}
+                    {% else %}
+                      {{ _('No time limit') }}
+                    {% endif %}
+                  </div>
+                </td>
+                <td>
+                  <span class="task-badge task-badge--primary">{{ task.points.length }} {{ _('points') }}</span>
+                </td>
+                <td>
+                  {% if task.isActive %}
+                  <span class="task-badge task-badge--success">{{ _('Active') }}</span>
+                  {% else %}
+                  <span class="task-badge task-badge--muted">{{ _('Inactive') }}</span>
+                  {% endif %}
+                </td>
+                <td>
+                  {{ task.currentAssignments or 0 }}
+                  {% if task.maxAssignments %}/ {{ task.maxAssignments }}{% endif %}
+                </td>
+                <td>
+                  {% if udict[task.createdBy] %}
+                    {{ udict[task.createdBy].uname }}
+                  {% else %}
+                    -
+                  {% endif %}
+                </td>
+                <td>
+                  <div style="display: flex; gap: 0.5rem;">
+                    <a href="{{ url('task_admin_assign', taskId=task._id) }}" class="task-btn task-btn--sm task-btn--outline" title="{{ _('Assign') }}">
+                      <span class="icon icon-user--multiple"></span>
+                    </a>
+                    <a href="{{ url('task_admin_edit', taskId=task._id) }}" class="task-btn task-btn--sm task-btn--ghost" title="{{ _('Edit') }}">
+                      <span class="icon icon-edit"></span>
+                    </a>
+                    <form method="post" action="{{ url('task_admin_delete', taskId=task._id) }}" style="display: inline;" onsubmit="return confirm('{{ _('Are you sure to delete this task?') }}');">
+                      <button type="submit" class="task-btn task-btn--sm task-btn--ghost" style="color: var(--task-danger);" title="{{ _('Delete') }}">
+                        <span class="icon icon-delete"></span>
+                      </button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          {% endif %}
+        </div>
+        {% if pageCount > 1 %}
+        <div class="task-card__footer">
+          {{ paginator.render(page, pageCount) }}
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

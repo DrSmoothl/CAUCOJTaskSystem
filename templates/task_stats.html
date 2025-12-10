@@ -1,0 +1,408 @@
+{% set page_name = "task_stats" %}
+{% extends "layout/basic.html" %}
+{% block content %}
+{% include "partials/task_styles.html" %}
+
+<div class="task-page">
+  <div class="row">
+    <div class="medium-12 columns">
+      <div class="task-page-header">
+        <h1 class="task-page-title">
+          <span class="icon icon-statistics"></span>
+          {{ _('Task Statistics') }}: {{ task.title }}
+        </h1>
+        <div style="display: flex; gap: 0.5rem;">
+          <a href="{{ url('task_admin_assign', taskId=task._id) }}" class="task-btn task-btn--outline">
+            <span class="icon icon-users"></span>
+            {{ _('Manage Assignments') }}
+          </a>
+          <a href="{{ url('task_admin_list') }}" class="task-btn task-btn--outline">
+            <span class="icon icon-back"></span>
+            {{ _('Back') }}
+          </a>
+        </div>
+      </div>
+
+      <!-- 概览统计 -->
+      <div class="row" style="margin-bottom: 1.5rem;">
+        <div class="medium-3 columns">
+          <div class="task-card task-stat-card">
+            <div class="task-stat-card__value">{{ stats.totalAssignments }}</div>
+            <div class="task-stat-card__label">{{ _('Total Assignments') }}</div>
+          </div>
+        </div>
+        <div class="medium-3 columns">
+          <div class="task-card task-stat-card task-stat-card--progress">
+            <div class="task-stat-card__value">{{ stats.inProgress }}</div>
+            <div class="task-stat-card__label">{{ _('In Progress') }}</div>
+          </div>
+        </div>
+        <div class="medium-3 columns">
+          <div class="task-card task-stat-card task-stat-card--completed">
+            <div class="task-stat-card__value">{{ stats.completed }}</div>
+            <div class="task-stat-card__label">{{ _('Completed') }}</div>
+          </div>
+        </div>
+        <div class="medium-3 columns">
+          <div class="task-card task-stat-card">
+            <div class="task-stat-card__value">
+              {% if stats.totalAssignments > 0 %}
+              {{ ((stats.completed / stats.totalAssignments) * 100) | round(1) }}%
+              {% else %}
+              0%
+              {% endif %}
+            </div>
+            <div class="task-stat-card__label">{{ _('Completion Rate') }}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="medium-8 columns">
+          <!-- 任务点完成统计 -->
+          <div class="task-card" style="margin-bottom: 1.5rem;">
+            <div class="task-card__header">
+              <h2 class="task-card__title">
+                <span class="icon icon-check"></span>
+                {{ _('Task Points Completion') }}
+              </h2>
+            </div>
+            <div class="task-card__body" style="padding: 0;">
+              <div class="task-table-wrapper">
+                <table class="task-table">
+                  <thead>
+                    <tr>
+                      <th>#</th>
+                      <th>{{ _('Task Point') }}</th>
+                      <th>{{ _('Completed') }}</th>
+                      <th>{{ _('Completion Rate') }}</th>
+                      <th style="width: 200px;">{{ _('Progress') }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {% for point in task.points %}
+                    {% set completedCount = pointStats[point.id] | default(0) %}
+                    {% set rate = (completedCount / stats.totalAssignments * 100) if stats.totalAssignments > 0 else 0 %}
+                    <tr>
+                      <td>{{ loop.index }}</td>
+                      <td>
+                        <div style="font-weight: 500;">{{ point.name }}</div>
+                        <div style="font-size: 0.75rem; color: var(--task-muted);">
+                          {{ presets[point.presetId].name if presets[point.presetId] else '' }}
+                        </div>
+                      </td>
+                      <td>{{ completedCount }} / {{ stats.totalAssignments }}</td>
+                      <td>{{ rate | round(1) }}%</td>
+                      <td>
+                        <div class="task-progress">
+                          <div class="task-progress__bar" style="width: {{ rate }}%;"></div>
+                        </div>
+                      </td>
+                    </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- 用户进度列表 -->
+          <div class="task-card">
+            <div class="task-card__header">
+              <h2 class="task-card__title">
+                <span class="icon icon-users"></span>
+                {{ _('User Progress') }}
+              </h2>
+              <form method="get" style="display: flex; gap: 0.5rem;">
+                <select name="sort" class="task-select" style="padding: 0.5rem;">
+                  <option value="progress_desc" {{ 'selected' if sort == 'progress_desc' or not sort else '' }}>{{ _('Progress (High to Low)') }}</option>
+                  <option value="progress_asc" {{ 'selected' if sort == 'progress_asc' else '' }}>{{ _('Progress (Low to High)') }}</option>
+                  <option value="time_desc" {{ 'selected' if sort == 'time_desc' else '' }}>{{ _('Latest Claimed') }}</option>
+                  <option value="time_asc" {{ 'selected' if sort == 'time_asc' else '' }}>{{ _('Earliest Claimed') }}</option>
+                </select>
+                <button type="submit" class="task-btn task-btn--sm task-btn--outline">
+                  <span class="icon icon-filter"></span>
+                </button>
+              </form>
+            </div>
+            <div class="task-card__body" style="padding: 0;">
+              {% if assignments | length > 0 %}
+              <div class="task-table-wrapper">
+                <table class="task-table">
+                  <thead>
+                    <tr>
+                      <th>#</th>
+                      <th>{{ _('User') }}</th>
+                      <th>{{ _('Type') }}</th>
+                      <th>{{ _('Progress') }}</th>
+                      <th>{{ _('Completed Points') }}</th>
+                      <th>{{ _('Status') }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {% for assignment in assignments %}
+                    {% set completedCount = assignment.completedPoints | length if assignment.completedPoints else 0 %}
+                    {% set totalCount = task.points | length %}
+                    {% set progress = (completedCount / totalCount * 100) if totalCount > 0 else 0 %}
+                    <tr class="task-animate-in">
+                      <td>{{ loop.index }}</td>
+                      <td>
+                        <div style="display: flex; align-items: center; gap: 0.5rem;">
+                          <img src="{{ users[assignment.uid].avatarUrl if users[assignment.uid] else '' }}" 
+                               alt="" style="width: 32px; height: 32px; border-radius: 50%;">
+                          <div>
+                            <div style="font-weight: 500;">{{ users[assignment.uid].uname if users[assignment.uid] else 'Unknown' }}</div>
+                            <div style="font-size: 0.75rem; color: var(--task-muted);">UID: {{ assignment.uid }}</div>
+                          </div>
+                        </div>
+                      </td>
+                      <td>
+                        {% if assignment.assignedBy %}
+                        <span class="task-badge task-badge--info">{{ _('Assigned') }}</span>
+                        {% else %}
+                        <span class="task-badge task-badge--secondary">{{ _('Claimed') }}</span>
+                        {% endif %}
+                      </td>
+                      <td>
+                        <div style="display: flex; align-items: center; gap: 0.5rem;">
+                          <div class="task-progress" style="width: 80px;">
+                            <div class="task-progress__bar {{ 'task-progress__bar--success' if assignment.isCompleted else '' }}" 
+                                 style="width: {{ progress }}%;"></div>
+                          </div>
+                          <span style="font-size: 0.875rem;">{{ progress | round(0) }}%</span>
+                        </div>
+                      </td>
+                      <td>
+                        <div style="display: flex; flex-wrap: wrap; gap: 0.25rem;">
+                          {% for point in task.points %}
+                          {% set isCompleted = assignment.completedPoints and point.id in assignment.completedPoints %}
+                          <span class="task-mini-badge {{ 'task-mini-badge--completed' if isCompleted else '' }}" 
+                                title="{{ point.name }}">
+                            {{ loop.index }}
+                          </span>
+                          {% endfor %}
+                        </div>
+                      </td>
+                      <td>
+                        {% if assignment.isCompleted %}
+                        <span class="task-badge task-badge--success">{{ _('Completed') }}</span>
+                        {% else %}
+                        <span class="task-badge task-badge--warning">{{ _('In Progress') }}</span>
+                        {% endif %}
+                      </td>
+                    </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+              
+              <!-- 分页 -->
+              {% if totalPages > 1 %}
+              <div style="display: flex; justify-content: center; padding: 1rem;">
+                <div style="display: flex; gap: 0.5rem;">
+                  {% if page > 1 %}
+                  <a href="?page={{ page - 1 }}{{ '&sort=' + sort if sort else '' }}" 
+                     class="task-btn task-btn--outline task-btn--sm">{{ _('Previous') }}</a>
+                  {% endif %}
+                  
+                  {% for p in range(1, totalPages + 1) %}
+                  {% if p == page %}
+                  <span class="task-btn task-btn--primary task-btn--sm">{{ p }}</span>
+                  {% elif p == 1 or p == totalPages or (p >= page - 2 and p <= page + 2) %}
+                  <a href="?page={{ p }}{{ '&sort=' + sort if sort else '' }}" 
+                     class="task-btn task-btn--outline task-btn--sm">{{ p }}</a>
+                  {% endif %}
+                  {% endfor %}
+                  
+                  {% if page < totalPages %}
+                  <a href="?page={{ page + 1 }}{{ '&sort=' + sort if sort else '' }}" 
+                     class="task-btn task-btn--outline task-btn--sm">{{ _('Next') }}</a>
+                  {% endif %}
+                </div>
+              </div>
+              {% endif %}
+              
+              {% else %}
+              <div class="task-empty">
+                <div class="task-empty__icon">
+                  <span class="icon icon-users" style="font-size: 3rem; color: var(--task-muted);"></span>
+                </div>
+                <div class="task-empty__text">{{ _('No users have claimed this task yet') }}</div>
+              </div>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+
+        <div class="medium-4 columns">
+          <!-- 任务信息 -->
+          <div class="task-card" style="margin-bottom: 1.5rem;">
+            <div class="task-card__header">
+              <h2 class="task-card__title">
+                <span class="icon icon-info"></span>
+                {{ _('Task Information') }}
+              </h2>
+            </div>
+            <div class="task-card__body">
+              <div class="task-info-list">
+                <div class="task-info-item">
+                  <span class="task-info-item__label">{{ _('Task Name') }}</span>
+                  <span class="task-info-item__value">{{ task.title }}</span>
+                </div>
+                <div class="task-info-item">
+                  <span class="task-info-item__label">{{ _('Status') }}</span>
+                  <span class="task-info-item__value">
+                    {% if task.isActive %}
+                    <span class="task-badge task-badge--success">{{ _('Active') }}</span>
+                    {% else %}
+                    <span class="task-badge task-badge--secondary">{{ _('Inactive') }}</span>
+                    {% endif %}
+                  </span>
+                </div>
+                <div class="task-info-item">
+                  <span class="task-info-item__label">{{ _('Task Points') }}</span>
+                  <span class="task-info-item__value">{{ task.points | length }}</span>
+                </div>
+                <div class="task-info-item">
+                  <span class="task-info-item__label">{{ _('Condition Type') }}</span>
+                  <span class="task-info-item__value">
+                    {% if task.condition.type == 'all' %}
+                    {{ _('All Points') }}
+                    {% else %}
+                    {{ _('Group Condition') }}
+                    {% endif %}
+                  </span>
+                </div>
+                {% if task.startDate %}
+                <div class="task-info-item">
+                  <span class="task-info-item__label">{{ _('Start Date') }}</span>
+                  <span class="task-info-item__value">{{ task.startDate.toISOString().slice(0,10) }}</span>
+                </div>
+                {% endif %}
+                {% if task.endDate %}
+                <div class="task-info-item">
+                  <span class="task-info-item__label">{{ _('End Date') }}</span>
+                  <span class="task-info-item__value">{{ task.endDate.toISOString().slice(0,10) }}</span>
+                </div>
+                {% endif %}
+                {% if task.maxAssignments %}
+                <div class="task-info-item">
+                  <span class="task-info-item__label">{{ _('Max Assignments') }}</span>
+                  <span class="task-info-item__value">{{ task.maxAssignments }}</span>
+                </div>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+
+          <!-- 导出 -->
+          <div class="task-card">
+            <div class="task-card__header">
+              <h2 class="task-card__title">
+                <span class="icon icon-download"></span>
+                {{ _('Export Data') }}
+              </h2>
+            </div>
+            <div class="task-card__body">
+              <p style="font-size: 0.875rem; color: var(--task-muted); margin-bottom: 1rem;">
+                {{ _('Export task completion data for analysis') }}
+              </p>
+              <a href="{{ url('task_stats') }}?tid={{ task._id }}&export=csv" 
+                 class="task-btn task-btn--outline" style="width: 100%; margin-bottom: 0.5rem;">
+                <span class="icon icon-download"></span>
+                {{ _('Export as CSV') }}
+              </a>
+              <a href="{{ url('task_stats') }}?tid={{ task._id }}&export=json" 
+                 class="task-btn task-btn--outline" style="width: 100%;">
+                <span class="icon icon-download"></span>
+                {{ _('Export as JSON') }}
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+.task-stat-card {
+  text-align: center;
+  padding: 1.5rem 1rem;
+}
+
+.task-stat-card__value {
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--task-primary);
+  line-height: 1.2;
+}
+
+.task-stat-card--progress .task-stat-card__value {
+  color: var(--task-warning);
+}
+
+.task-stat-card--completed .task-stat-card__value {
+  color: var(--task-success);
+}
+
+.task-stat-card__label {
+  font-size: 0.875rem;
+  color: var(--task-muted);
+  margin-top: 0.25rem;
+}
+
+.task-progress__bar--success {
+  background: var(--task-success);
+}
+
+.task-mini-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  font-size: 0.625rem;
+  font-weight: 600;
+  background: var(--task-bg-alt);
+  color: var(--task-muted);
+  border: 1px solid var(--task-border);
+}
+
+.task-mini-badge--completed {
+  background: var(--task-success);
+  color: white;
+  border-color: var(--task-success);
+}
+
+.task-info-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.task-info-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--task-border);
+}
+
+.task-info-item:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.task-info-item__label {
+  font-size: 0.875rem;
+  color: var(--task-muted);
+}
+
+.task-info-item__value {
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+</style>
+{% endblock %}

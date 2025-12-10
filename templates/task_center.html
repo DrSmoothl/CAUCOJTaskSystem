@@ -1,0 +1,217 @@
+{% set page_name = "task_center" %}
+{% extends "layout/basic.html" %}
+{% block content %}
+{% include "partials/task_styles.html" %}
+
+<div class="task-page">
+  <div class="row">
+    <div class="medium-12 columns">
+      <div class="task-page-header">
+        <h1 class="task-page-title">
+          <span class="icon icon-flag"></span>
+          {{ _('Task Center') }}
+        </h1>
+        <a href="{{ url('task_my') }}" class="task-btn task-btn--outline">
+          <span class="icon icon-user"></span>
+          {{ _('My Tasks') }}
+        </a>
+      </div>
+
+      <!-- 筛选 -->
+      <div class="task-card" style="margin-bottom: 1.5rem;">
+        <div class="task-card__body" style="padding: 1rem;">
+          <form method="get" style="display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end;">
+            <div class="task-form-group" style="margin-bottom: 0; flex: 1; min-width: 200px;">
+              <label class="task-label">{{ _('Search') }}</label>
+              <input type="text" name="search" class="task-input" 
+                     placeholder="{{ _('Search tasks...') }}" value="{{ search if search else '' }}">
+            </div>
+            <div class="task-form-group" style="margin-bottom: 0;">
+              <label class="task-label">{{ _('Status') }}</label>
+              <select name="status" class="task-select">
+                <option value="">{{ _('All') }}</option>
+                <option value="active" {{ 'selected' if status == 'active' else '' }}>{{ _('Active') }}</option>
+                <option value="claimable" {{ 'selected' if status == 'claimable' else '' }}>{{ _('Can Claim') }}</option>
+              </select>
+            </div>
+            <button type="submit" class="task-btn task-btn--primary">
+              <span class="icon icon-search"></span>
+              {{ _('Filter') }}
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- 任务列表 -->
+      {% if tasks | length > 0 %}
+      <div class="task-grid">
+        {% for task in tasks %}
+        <div class="task-card task-card--flex task-animate-in">
+          <div class="task-card__header">
+            <h3 class="task-card__title" style="font-size: 1.125rem;">
+              <a href="{{ url('task_detail', taskId=task._id) }}" style="color: inherit; text-decoration: none;">
+                {{ task.title }}
+              </a>
+            </h3>
+            {% if task.isActive %}
+            <span class="task-badge task-badge--success">{{ _('Active') }}</span>
+            {% else %}
+            <span class="task-badge task-badge--secondary">{{ _('Inactive') }}</span>
+            {% endif %}
+          </div>
+          <div class="task-card__body task-card__body--grow">
+            {% if task.description %}
+            <p style="color: var(--task-muted); font-size: 0.875rem; margin-bottom: 1rem; 
+                      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">
+              {{ task.description | truncate(100) }}
+            </p>
+            {% endif %}
+
+            <div class="task-meta" style="margin-bottom: 1rem;">
+              <div class="task-meta__item">
+                <span class="icon icon-check"></span>
+                <span>{{ task.points | length }} {{ _('points') }}</span>
+              </div>
+              {% if task.startDate or task.endDate %}
+              <div class="task-meta__item">
+                <span class="icon icon-calendar"></span>
+                <span>
+                  {% if task.startDate and task.endDate %}
+                  {{ task.startDate.toISOString().slice(0,10) }} ~ {{ task.endDate.toISOString().slice(0,10) }}
+                  {% elif task.startDate %}
+                  {{ _('From') }} {{ task.startDate.toISOString().slice(0,10) }}
+                  {% elif task.endDate %}
+                  {{ _('Until') }} {{ task.endDate.toISOString().slice(0,10) }}
+                  {% endif %}
+                </span>
+              </div>
+              {% endif %}
+              <div class="task-meta__item">
+                <span class="icon icon-users"></span>
+                <span>{{ assignmentCounts[task._id] | default(0) }} {{ _('claimed') }}</span>
+              </div>
+            </div>
+
+            <!-- 任务点预览 -->
+            <div>
+              <div style="font-size: 0.75rem; color: var(--task-muted); margin-bottom: 0.5rem;">{{ _('Task Points') }}:</div>
+              <div style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
+                {% for point in task.points %}
+                {% if loop.index <= 3 %}
+                <span class="task-badge task-badge--secondary" style="font-size: 0.75rem;">{{ point.name }}</span>
+                {% endif %}
+                {% endfor %}
+                {% if task.points | length > 3 %}
+                <span class="task-badge task-badge--secondary" style="font-size: 0.75rem;">+{{ task.points | length - 3 }}</span>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+          <div class="task-card__footer task-card__footer--sticky">
+            {% if userAssignments[task._id] %}
+            <!-- 已认领 -->
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <span class="task-badge task-badge--info">{{ _('Claimed') }}</span>
+              <a href="{{ url('task_detail', taskId=task._id) }}" class="task-btn task-btn--sm task-btn--outline">
+                {{ _('View Progress') }}
+              </a>
+            </div>
+            {% else %}
+            <!-- 可认领 -->
+            {% set canClaim = task.isActive and (not task.maxAssignments or assignmentCounts[task._id] < task.maxAssignments) %}
+            {% if canClaim %}
+            <form method="post" action="{{ url('task_claim', taskId=task._id) }}" style="display: flex; justify-content: flex-end;">
+              <button type="submit" class="task-btn task-btn--primary">
+                <span class="icon icon-add"></span>
+                {{ _('Claim Task') }}
+              </button>
+            </form>
+            {% else %}
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <span class="task-badge task-badge--secondary">{{ _('Cannot Claim') }}</span>
+              <a href="{{ url('task_detail', taskId=task._id) }}" class="task-btn task-btn--sm task-btn--outline">
+                {{ _('View Details') }}
+              </a>
+            </div>
+            {% endif %}
+            {% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+
+      <!-- 分页 -->
+      {% if totalPages > 1 %}
+      <div style="display: flex; justify-content: center; margin-top: 2rem;">
+        <div style="display: flex; gap: 0.5rem;">
+          {% if page > 1 %}
+          <a href="?page={{ page - 1 }}{{ '&search=' + search if search else '' }}{{ '&status=' + status if status else '' }}" 
+             class="task-btn task-btn--outline task-btn--sm">
+            {{ _('Previous') }}
+          </a>
+          {% endif %}
+          
+          {% for p in range(1, totalPages + 1) %}
+          {% if p == page %}
+          <span class="task-btn task-btn--primary task-btn--sm">{{ p }}</span>
+          {% elif p == 1 or p == totalPages or (p >= page - 2 and p <= page + 2) %}
+          <a href="?page={{ p }}{{ '&search=' + search if search else '' }}{{ '&status=' + status if status else '' }}" 
+             class="task-btn task-btn--outline task-btn--sm">{{ p }}</a>
+          {% elif p == page - 3 or p == page + 3 %}
+          <span class="task-btn task-btn--ghost task-btn--sm">...</span>
+          {% endif %}
+          {% endfor %}
+          
+          {% if page < totalPages %}
+          <a href="?page={{ page + 1 }}{{ '&search=' + search if search else '' }}{{ '&status=' + status if status else '' }}" 
+             class="task-btn task-btn--outline task-btn--sm">
+            {{ _('Next') }}
+          </a>
+          {% endif %}
+        </div>
+      </div>
+      {% endif %}
+      
+      {% else %}
+      <div class="task-card">
+        <div class="task-empty">
+          <div class="task-empty__icon">
+            <span class="icon icon-flag" style="font-size: 4rem; color: var(--task-muted);"></span>
+          </div>
+          <div class="task-empty__text">{{ _('No tasks available') }}</div>
+          <div style="color: var(--task-muted); margin-top: 0.5rem;">
+            {{ _('Check back later for new tasks') }}
+          </div>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<style>
+.task-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+  gap: 1.5rem;
+}
+
+.task-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.task-meta__item {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.875rem;
+  color: var(--task-muted);
+}
+
+.task-meta__item .icon {
+  font-size: 0.875rem;
+}
+</style>
+{% endblock %}

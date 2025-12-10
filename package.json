@@ -1,0 +1,15 @@
+{
+  "name": "@hydrooj/task-system",
+  "version": "1.0.0",
+  "description": "HydroOJ 任务系统插件 - 支持比赛参赛条件管理",
+  "main": "index.ts",
+  "private": true,
+  "hydrooj": "plugin",
+  "peerDependencies": {
+    "hydrooj": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "typescript": "^5.0.0"
+  }
+}

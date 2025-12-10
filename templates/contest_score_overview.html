@@ -1,0 +1,70 @@
+{% set page_name = "contest_score_overview" %}
+{% extends "layout/basic.html" %}
+{% block content %}
+{% include "partials/task_styles.html" %}
+
+<div class="task-page">
+  <div class="row">
+    <div class="medium-12 columns">
+      <div class="task-page-header">
+        <h1 class="task-page-title">
+          <span class="icon icon-trophy"></span>
+          {{ _('Contest Score Management') }}
+        </h1>
+      </div>
+
+      <div class="task-alert task-alert--info" style="margin-bottom: 1.5rem;">
+        <span class="icon icon-info"></span>
+        <span>{{ _('Select a contest type to manage scores') }}</span>
+      </div>
+
+      <div class="row">
+        {% for ct in contestTypes %}
+        <div class="medium-4 columns">
+          <div class="task-card contest-type-card task-animate-in">
+            <div class="task-card__header" style="text-align: center;">
+              <div style="font-size: 3rem; margin-bottom: 0.5rem;">{{ ct.icon }}</div>
+              <h2 class="task-card__title" style="margin: 0; justify-content: center;">{{ ct.name }}</h2>
+            </div>
+            <div class="task-card__body" style="text-align: center;">
+              <p style="color: var(--task-muted); margin-bottom: 1.5rem;">{{ ct.description }}</p>
+              <a href="{{ url(ct.route) }}" class="task-btn task-btn--primary task-btn--lg" style="width: 100%;">
+                <span class="icon icon-settings"></span>
+                {{ _('Manage Scores') }}
+              </a>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+        
+        <!-- 占位卡片 - 未来扩展 -->
+        <div class="medium-4 columns">
+          <div class="task-card contest-type-card task-animate-in" style="opacity: 0.6;">
+            <div class="task-card__header" style="text-align: center;">
+              <div style="font-size: 3rem; margin-bottom: 0.5rem;">🏅</div>
+              <h2 class="task-card__title" style="margin: 0; justify-content: center;">CCPC/ICPC</h2>
+            </div>
+            <div class="task-card__body" style="text-align: center;">
+              <p style="color: var(--task-muted); margin-bottom: 1.5rem;">大学生程序设计竞赛</p>
+              <button class="task-btn task-btn--outline task-btn--lg" style="width: 100%;" disabled>
+                <span class="icon icon-time"></span>
+                {{ _('Coming Soon') }}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+.contest-type-card {
+    transition: all 0.2s ease;
+}
+
+.contest-type-card:hover {
+    transform: translateY(-4px);
+}
+</style>
+{% endblock %}

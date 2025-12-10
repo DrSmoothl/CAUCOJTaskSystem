@@ -1,0 +1,926 @@
+{% set page_name = "task_admin_edit" %}
+{% extends "layout/basic.html" %}
+{% block content %}
+{% include "partials/task_styles.html" %}
+
+<div class="task-page">
+  <div class="row">
+    <div class="medium-12 columns">
+      <div class="task-page-header">
+        <h1 class="task-page-title">
+          <span class="icon icon-flag"></span>
+          {{ _('Edit Task') if isEdit else _('Create Task') }}
+        </h1>
+        <a href="{{ url('task_admin_list') }}" class="task-btn task-btn--outline">
+          <span class="icon icon-back"></span>
+          {{ _('Back') }}
+        </a>
+      </div>
+
+      <form method="post" id="taskForm">
+        <!-- 浏览器风格标签页 -->
+        <div class="task-browser-tabs">
+          <div class="task-browser-tab task-browser-tab--active" data-tab="basic" onclick="switchTab('basic')">
+            <span class="task-browser-tab__icon">📋</span>
+            <span>{{ _('Basic Information') }}</span>
+          </div>
+          <div class="task-browser-tab" data-tab="points" onclick="switchTab('points')">
+            <span class="task-browser-tab__icon">✅</span>
+            <span>{{ _('Task Points') }}</span>
+            <span class="task-browser-tab__badge" id="pointsCount">0</span>
+          </div>
+          <div class="task-browser-tab" data-tab="condition" onclick="switchTab('condition')">
+            <span class="task-browser-tab__icon">⚙️</span>
+            <span>{{ _('Completion Condition') }}</span>
+          </div>
+        </div>
+
+        <!-- 基本信息面板 -->
+        <div class="task-tab-content task-tab-content--active" id="tab-basic">
+          <div class="row">
+            <div class="medium-8 columns">
+              <div class="task-form-group">
+                <label class="task-label">{{ _('Task Name') }} *</label>
+                <input type="text" name="title" id="taskTitle" class="task-input" required
+                       value="{{ task.title if task else '' }}"
+                       placeholder="{{ _('Enter task name') }}">
+              </div>
+              
+              <div class="task-form-group">
+                <label class="task-label">{{ _('Task Description') }}</label>
+                <textarea name="description" id="taskDescription" class="task-textarea"
+                          placeholder="{{ _('Enter task description (supports Markdown)') }}">{{ task.description if task else '' }}</textarea>
+              </div>
+
+              <div class="row">
+                <div class="medium-6 columns">
+                  <div class="task-form-group">
+                    <label class="task-label">{{ _('Start Date') }}</label>
+                    <input type="date" name="startDate" id="taskStartDate" class="task-input"
+                           value="{{ task.startDate.toISOString().slice(0,10) if task and task.startDate else '' }}">
+                  </div>
+                </div>
+                <div class="medium-6 columns">
+                  <div class="task-form-group">
+                    <label class="task-label">{{ _('End Date') }}</label>
+                    <input type="date" name="endDate" id="taskEndDate" class="task-input"
+                           value="{{ task.endDate.toISOString().slice(0,10) if task and task.endDate else '' }}">
+                  </div>
+                </div>
+              </div>
+
+              <div class="row">
+                <div class="medium-6 columns">
+                  <div class="task-form-group">
+                    <label class="task-label">{{ _('Max Assignments') }}</label>
+                    <input type="number" name="maxAssignments" id="taskMaxAssignments" class="task-input" min="0"
+                           value="{{ task.maxAssignments if task and task.maxAssignments else '' }}"
+                           placeholder="{{ _('Leave empty for unlimited') }}">
+                  </div>
+                </div>
+                <div class="medium-6 columns">
+                  <div class="task-form-group">
+                    <label class="task-label">{{ _('Status') }}</label>
+                    <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; margin-top: 0.5rem;">
+                      <input type="checkbox" name="isActive" id="taskIsActive" value="true"
+                             {{ 'checked' if not task or task.isActive else '' }}>
+                      <span>{{ _('Active') }}</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="medium-4 columns">
+              <div class="task-card" style="position: sticky; top: 1rem;">
+                <div class="task-card__header">
+                  <h3 class="task-card__title" style="font-size: 1rem;">
+                    <span class="icon icon-info"></span>
+                    {{ _('Tips') }}
+                  </h3>
+                </div>
+                <div class="task-card__body">
+                  <ul style="margin: 0; padding-left: 1.25rem; font-size: 0.875rem; color: var(--task-muted);">
+                    <li style="margin-bottom: 0.5rem;">{{ _('Fill in the basic task information') }}</li>
+                    <li style="margin-bottom: 0.5rem;">{{ _('Task description supports Markdown') }}</li>
+                    <li style="margin-bottom: 0.5rem;">{{ _('Leave date fields empty for no time restriction') }}</li>
+                    <li>{{ _('Max assignments limits how many users can claim') }}</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 任务点配置面板 -->
+        <div class="task-tab-content" id="tab-points">
+          <div class="row">
+            <div class="medium-8 columns">
+              <div class="task-alert task-alert--info" style="margin-bottom: 1.5rem;">
+                <span class="icon icon-info"></span>
+                <span>{{ _('Click preset to add task points. Only the drag handle can be used for reordering.') }}</span>
+              </div>
+              
+              <div id="taskPointsList">
+                <!-- 任务点会通过JS动态添加 -->
+              </div>
+            </div>
+            <div class="medium-4 columns">
+              <div class="task-card" style="position: sticky; top: 1rem;">
+                <div class="task-card__header">
+                  <h3 class="task-card__title" style="font-size: 1rem;">
+                    <span class="icon icon-add"></span>
+                    {{ _('Task Point Presets') }}
+                  </h3>
+                </div>
+                <div class="task-card__body" style="padding: 0.75rem;">
+                  <div class="task-preset-list">
+                    {% for id, preset in presets %}
+                    <div class="task-preset-item" onclick="addTaskPoint('{{ id }}')" data-preset-id="{{ id }}">
+                      <div class="task-preset-item__name">{{ preset.name }}</div>
+                      <div class="task-preset-item__desc">{{ preset.description }}</div>
+                    </div>
+                    {% endfor %}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 满足条件面板 -->
+        <div class="task-tab-content" id="tab-condition">
+          <div class="row">
+            <div class="medium-8 columns">
+              <div class="task-form-group">
+                <label class="task-label">{{ _('Condition Type') }}</label>
+                <select id="conditionType" class="task-select" onchange="updateConditionType()">
+                  <option value="all" {{ 'selected' if not task or task.condition.type == 'all' else '' }}>
+                    {{ _('All Points') }} - {{ _('All task points must be completed') }}
+                  </option>
+                  <option value="groups" {{ 'selected' if task and task.condition.type == 'groups' else '' }}>
+                    {{ _('Group Condition') }} - {{ _('Drag task points into groups') }}
+                  </option>
+                </select>
+              </div>
+
+              <!-- 全部满足说明 -->
+              <div id="allPointsInfo" class="task-alert task-alert--success">
+                <span class="icon icon-check"></span>
+                <span>{{ _('When this mode is selected, users must complete ALL task points to finish the task.') }}</span>
+              </div>
+
+              <!-- 分组条件编辑器 -->
+              <div id="groupConditionEditor" style="display: none;">
+                <div class="task-alert task-alert--info" style="margin-bottom: 1rem;">
+                  <span class="icon icon-info"></span>
+                  <span>{{ _('Drag task points from the right panel into groups. Each group can have different completion requirements.') }}</span>
+                </div>
+
+                <!-- 可拖拽的任务点列表 -->
+                <div class="task-card" style="margin-bottom: 1.5rem;">
+                  <div class="task-card__header" style="padding: 0.75rem 1rem;">
+                    <h4 class="task-card__title" style="font-size: 0.875rem; margin: 0;">
+                      {{ _('Available Task Points') }}
+                    </h4>
+                  </div>
+                  <div class="task-card__body" style="padding: 0.75rem;">
+                    <div id="availablePointsZone" class="task-group-zone__items" style="min-height: 40px;">
+                      <!-- 可用任务点通过JS渲染 -->
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 分组列表 -->
+                <div id="conditionGroups">
+                  <!-- 分组会通过JS动态添加 -->
+                </div>
+                
+                <button type="button" class="task-btn task-btn--outline" onclick="addConditionGroup()">
+                  <span class="icon icon-add"></span>
+                  {{ _('Add Group') }}
+                </button>
+              </div>
+            </div>
+            <div class="medium-4 columns">
+              <div class="task-card" style="position: sticky; top: 1rem;">
+                <div class="task-card__header">
+                  <h3 class="task-card__title" style="font-size: 1rem;">
+                    <span class="icon icon-eye"></span>
+                    {{ _('Preview') }}
+                  </h3>
+                </div>
+                <div class="task-card__body">
+                  <div id="conditionPreview">
+                    <!-- 预览通过JS渲染 -->
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 底部操作栏 -->
+        <div class="task-card" style="margin-top: 1.5rem;">
+          <div class="task-card__body" style="display: flex; justify-content: space-between; align-items: center; padding: 1rem 1.5rem;">
+            <div style="font-size: 0.875rem; color: var(--task-muted);">
+              <span id="summaryInfo">{{ _('Task Points') }}: 0</span>
+            </div>
+            <div style="display: flex; gap: 0.75rem;">
+              <input type="hidden" name="points" id="pointsInput">
+              <input type="hidden" name="condition" id="conditionInput">
+              <a href="{{ url('task_admin_list') }}" class="task-btn task-btn--outline">
+                {{ _('Cancel') }}
+              </a>
+              <button type="submit" class="task-btn task-btn--primary task-btn--lg">
+                <span class="icon icon-check"></span>
+                {{ _('Save Task') }}
+              </button>
+            </div>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<style>
+/* 预设列表样式 */
+.task-preset-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.task-preset-item {
+    padding: 0.75rem;
+    border: 1px solid var(--task-border);
+    border-radius: var(--task-radius);
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.task-preset-item:hover {
+    border-color: var(--task-primary);
+    background: var(--task-primary-light);
+}
+
+.task-preset-item__name {
+    font-weight: 500;
+    font-size: 0.875rem;
+    margin-bottom: 0.25rem;
+}
+
+.task-preset-item__desc {
+    font-size: 0.75rem;
+    color: var(--task-muted);
+}
+
+/* 分组卡片 */
+.task-condition-group {
+    border: 1px solid var(--task-border);
+    border-radius: var(--task-radius);
+    margin-bottom: 1rem;
+    background: white;
+    overflow: hidden;
+}
+
+.task-condition-group__header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.75rem 1rem;
+    background: var(--task-bg);
+    border-bottom: 1px solid var(--task-border);
+}
+
+.task-condition-group__title {
+    font-weight: 500;
+    font-size: 0.875rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.task-condition-group__body {
+    padding: 1rem;
+}
+
+.task-condition-group__mode {
+    display: flex;
+    gap: 0.5rem;
+    padding: 0.75rem 1rem;
+    background: var(--task-bg);
+    border-top: 1px solid var(--task-border);
+}
+
+.task-mode-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.375rem 0.75rem;
+    font-size: 0.75rem;
+    border: 1px solid var(--task-border);
+    border-radius: var(--task-radius);
+    background: white;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.task-mode-btn:hover {
+    border-color: var(--task-primary);
+}
+
+.task-mode-btn--active {
+    background: var(--task-primary);
+    border-color: var(--task-primary);
+    color: white;
+}
+
+/* 分组放置区域 */
+.task-drop-zone {
+    min-height: 60px;
+    border: 2px dashed var(--task-border);
+    border-radius: var(--task-radius);
+    padding: 0.75rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-content: flex-start;
+    transition: all 0.15s ease;
+}
+
+.task-drop-zone.drag-over {
+    border-color: var(--task-primary);
+    background: var(--task-primary-light);
+}
+
+.task-drop-zone__placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 40px;
+    color: var(--task-muted);
+    font-size: 0.8125rem;
+}
+
+.task-drop-zone:not(:empty) .task-drop-zone__placeholder {
+    display: none;
+}
+
+/* 数量输入框内联样式 */
+.task-mode-input {
+    width: 50px;
+    padding: 0.25rem 0.5rem;
+    font-size: 0.75rem;
+    border: 1px solid var(--task-border);
+    border-radius: 4px;
+    text-align: center;
+}
+
+.task-mode-input:focus {
+    outline: none;
+    border-color: var(--task-primary);
+}
+</style>
+
+<script>
+// 预设数据
+const presets = {{ presets | dump | safe }};
+// 现有任务数据
+const existingTask = {{ task | dump | safe if task else 'null' }};
+
+// 当前状态
+let currentTab = 'basic';
+let taskPoints = existingTask ? [...existingTask.points] : [];
+let condition = existingTask ? JSON.parse(JSON.stringify(existingTask.condition)) : { type: 'all' };
+let pointCounter = taskPoints.length;
+
+// 被拖拽的元素
+let draggedPointId = null;
+
+// 初始化
+document.addEventListener('DOMContentLoaded', function() {
+    renderTaskPoints();
+    updateConditionType();
+    updateSummary();
+    
+    if (existingTask && existingTask.condition.groups) {
+        condition.groups = existingTask.condition.groups;
+        renderConditionGroups();
+    }
+});
+
+// 切换标签页
+function switchTab(tabName) {
+    currentTab = tabName;
+    
+    // 更新标签样式
+    document.querySelectorAll('.task-browser-tab').forEach(tab => {
+        tab.classList.toggle('task-browser-tab--active', tab.dataset.tab === tabName);
+    });
+    
+    // 更新内容显示
+    document.querySelectorAll('.task-tab-content').forEach(content => {
+        content.classList.toggle('task-tab-content--active', content.id === 'tab-' + tabName);
+    });
+    
+    // 切换到条件页时刷新可用任务点
+    if (tabName === 'condition') {
+        renderAvailablePoints();
+        renderConditionGroups();
+        updateConditionPreview();
+    }
+}
+
+// 添加任务点
+function addTaskPoint(presetId) {
+    const preset = presets[presetId];
+    if (!preset) return;
+    
+    pointCounter++;
+    const pointId = 'point_' + pointCounter + '_' + Date.now();
+    
+    const params = {};
+    preset.params.forEach(p => {
+        params[p.name] = p.default !== undefined ? p.default : '';
+    });
+    
+    taskPoints.push({
+        id: pointId,
+        presetId: presetId,
+        name: preset.name,
+        params: params
+    });
+    
+    renderTaskPoints();
+    updateSummary();
+    
+    // 如果条件页打开，更新可用任务点
+    if (currentTab === 'condition') {
+        renderAvailablePoints();
+        renderConditionGroups();
+    }
+}
+
+// 渲染任务点列表
+function renderTaskPoints() {
+    const container = document.getElementById('taskPointsList');
+    document.getElementById('pointsCount').textContent = taskPoints.length;
+    
+    if (taskPoints.length === 0) {
+        container.innerHTML = `
+            <div class="task-empty" style="padding: 3rem;">
+                <div class="task-empty__icon">📝</div>
+                <div class="task-empty__text">{{ _("No task points added yet") }}</div>
+                <div style="color: var(--task-muted); font-size: 0.8125rem; margin-top: 0.5rem;">{{ _("Click presets on the right to add") }}</div>
+            </div>
+        `;
+        return;
+    }
+    
+    let html = '';
+    taskPoints.forEach((point, index) => {
+        const preset = presets[point.presetId];
+        if (!preset) return;
+        
+        html += `
+        <div class="task-point-card task-animate-in" data-point-id="${point.id}">
+            <div class="task-point-card__header">
+                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                    <span class="task-point-card__drag" 
+                          draggable="true"
+                          ondragstart="handlePointDragStart(event, '${point.id}')"
+                          ondragend="handlePointDragEnd(event)"
+                          title="{{ _('Drag to reorder') }}">⋮⋮</span>
+                    <span class="task-badge task-badge--primary">${index + 1}</span>
+                    <span class="task-point-card__name">${escapeHtml(preset.name)}</span>
+                </div>
+                <button type="button" class="task-btn task-btn--sm task-btn--ghost" style="color: var(--task-danger);" 
+                        onclick="removeTaskPoint('${point.id}')">
+                    <span class="icon icon-delete"></span>
+                </button>
+            </div>
+            <div class="task-point-card__params" 
+                 ondragover="handlePointDragOver(event, '${point.id}')"
+                 ondrop="handlePointDrop(event, ${index})">
+        `;
+        
+        preset.params.forEach(param => {
+            const value = point.params[param.name] !== undefined ? point.params[param.name] : '';
+            html += `
+                <div class="task-form-group" style="margin-bottom: 0.5rem;">
+                    <label class="task-label" style="font-size: 0.75rem;">${escapeHtml(param.label)}${param.required ? ' *' : ''}</label>
+            `;
+            
+            if (param.type === 'number') {
+                html += `<input type="number" class="task-input" style="padding: 0.5rem;" value="${escapeHtml(String(value))}" onchange="updatePointParam('${point.id}', '${param.name}', this.value)" ${param.required ? 'required' : ''}>`;
+            } else if (param.type === 'date') {
+                html += `<input type="date" class="task-input" style="padding: 0.5rem;" value="${escapeHtml(String(value))}" onchange="updatePointParam('${point.id}', '${param.name}', this.value)">`;
+            } else if (param.type === 'pat_level_select' || param.type === 'pat_season_select') {
+                // PAT等级或季节选择下拉框
+                html += `<select class="task-select" style="padding: 0.5rem;" onchange="updatePointParam('${point.id}', '${param.name}', this.value)" ${param.required ? 'required' : ''}>`;
+                if (param.options) {
+                    param.options.forEach(opt => {
+                        const selected = value === opt.value ? 'selected' : '';
+                        html += `<option value="${escapeHtml(opt.value)}" ${selected}>${escapeHtml(opt.label)}</option>`;
+                    });
+                }
+                html += `</select>`;
+            } else {
+                html += `<input type="text" class="task-input" style="padding: 0.5rem;" value="${escapeHtml(String(value))}" onchange="updatePointParam('${point.id}', '${param.name}', this.value)" ${param.required ? 'required' : ''}>`;
+            }
+            
+            html += '</div>';
+        });
+        
+        html += '</div></div>';
+    });
+    
+    container.innerHTML = html;
+}
+
+// 任务点卡片拖拽（仅通过拖拽手柄）
+let draggedPointIndex = null;
+
+function handlePointDragStart(e, pointId) {
+    const index = taskPoints.findIndex(p => p.id === pointId);
+    draggedPointIndex = index;
+    e.target.closest('.task-point-card').classList.add('dragging');
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', pointId);
+}
+
+function handlePointDragEnd(e) {
+    document.querySelectorAll('.task-point-card').forEach(card => {
+        card.classList.remove('dragging');
+    });
+    draggedPointIndex = null;
+}
+
+function handlePointDragOver(e, targetPointId) {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+}
+
+function handlePointDrop(e, targetIndex) {
+    e.preventDefault();
+    if (draggedPointIndex === null || draggedPointIndex === targetIndex) return;
+    
+    const [removed] = taskPoints.splice(draggedPointIndex, 1);
+    taskPoints.splice(targetIndex, 0, removed);
+    
+    renderTaskPoints();
+    updateSummary();
+}
+
+// 更新任务点参数
+function updatePointParam(pointId, paramName, value) {
+    const point = taskPoints.find(p => p.id === pointId);
+    if (point) {
+        point.params[paramName] = value;
+    }
+}
+
+// 移除任务点
+function removeTaskPoint(pointId) {
+    taskPoints = taskPoints.filter(p => p.id !== pointId);
+    
+    // 从所有分组中移除该任务点
+    if (condition.groups) {
+        condition.groups.forEach(group => {
+            group.points = group.points.filter(pid => pid !== pointId);
+        });
+    }
+    
+    renderTaskPoints();
+    updateSummary();
+    
+    // 如果条件页打开，更新
+    if (currentTab === 'condition') {
+        renderAvailablePoints();
+        renderConditionGroups();
+        updateConditionPreview();
+    }
+}
+
+// 更新条件类型
+function updateConditionType() {
+    const type = document.getElementById('conditionType').value;
+    condition.type = type;
+    
+    const allPointsInfo = document.getElementById('allPointsInfo');
+    const groupEditor = document.getElementById('groupConditionEditor');
+    
+    if (type === 'all') {
+        allPointsInfo.style.display = 'flex';
+        groupEditor.style.display = 'none';
+    } else {
+        allPointsInfo.style.display = 'none';
+        groupEditor.style.display = 'block';
+        
+        if (!condition.groups || condition.groups.length === 0) {
+            condition.groups = [];
+            addConditionGroup();
+        } else {
+            renderAvailablePoints();
+            renderConditionGroups();
+        }
+    }
+    
+    updateConditionPreview();
+}
+
+// 获取已分配到分组的任务点ID
+function getAssignedPointIds() {
+    const assigned = new Set();
+    if (condition.groups) {
+        condition.groups.forEach(group => {
+            group.points.forEach(pid => assigned.add(pid));
+        });
+    }
+    return assigned;
+}
+
+// 渲染可用任务点（未分配到任何分组的）
+function renderAvailablePoints() {
+    const container = document.getElementById('availablePointsZone');
+    const assigned = getAssignedPointIds();
+    
+    const availablePoints = taskPoints.filter(p => !assigned.has(p.id));
+    
+    if (availablePoints.length === 0) {
+        container.innerHTML = `<div style="color: var(--task-muted); font-size: 0.8125rem; padding: 0.5rem;">{{ _('All task points have been assigned to groups') }}</div>`;
+        return;
+    }
+    
+    let html = '';
+    availablePoints.forEach(point => {
+        const index = taskPoints.findIndex(p => p.id === point.id);
+        html += `
+            <div class="task-point-tag" 
+                 draggable="true"
+                 data-point-id="${point.id}"
+                 ondragstart="handleGroupPointDragStart(event, '${point.id}')"
+                 ondragend="handleGroupPointDragEnd(event)">
+                <span class="task-point-tag__index">${index + 1}</span>
+                <span>${escapeHtml(point.name)}</span>
+            </div>
+        `;
+    });
+    
+    container.innerHTML = html;
+}
+
+// 添加条件分组
+function addConditionGroup() {
+    if (!condition.groups) condition.groups = [];
+    condition.groups.push({
+        points: [],
+        mode: 'all',  // 'all' 全部满足, 'any' 满足其一, 'count' 满足指定数量
+        count: 1
+    });
+    renderConditionGroups();
+    renderAvailablePoints();
+    updateConditionPreview();
+}
+
+// 渲染条件分组
+function renderConditionGroups() {
+    const container = document.getElementById('conditionGroups');
+    
+    if (!condition.groups || condition.groups.length === 0) {
+        container.innerHTML = '';
+        return;
+    }
+    
+    let html = '';
+    condition.groups.forEach((group, index) => {
+        html += `
+        <div class="task-condition-group task-animate-in" data-group-index="${index}">
+            <div class="task-condition-group__header">
+                <span class="task-condition-group__title">
+                    <span class="task-badge task-badge--primary">${index + 1}</span>
+                    {{ _('Group') }} ${index + 1}
+                    <span style="font-weight: normal; color: var(--task-muted); font-size: 0.75rem;">(${group.points.length} {{ _('points') }})</span>
+                </span>
+                <button type="button" class="task-btn task-btn--sm task-btn--ghost" style="color: var(--task-danger);" 
+                        onclick="removeConditionGroup(${index})">
+                    <span class="icon icon-delete"></span>
+                </button>
+            </div>
+            <div class="task-condition-group__body">
+                <div class="task-drop-zone" 
+                     data-group-index="${index}"
+                     ondragover="handleGroupDragOver(event)"
+                     ondragleave="handleGroupDragLeave(event)"
+                     ondrop="handleGroupDrop(event, ${index})">
+                    <div class="task-drop-zone__placeholder">{{ _('Drag task points here') }}</div>
+        `;
+        
+        // 渲染分组中的任务点
+        group.points.forEach(pointId => {
+            const point = taskPoints.find(p => p.id === pointId);
+            if (point) {
+                const pointIndex = taskPoints.findIndex(p => p.id === pointId);
+                html += `
+                    <div class="task-point-tag" data-point-id="${pointId}">
+                        <span class="task-point-tag__index">${pointIndex + 1}</span>
+                        <span>${escapeHtml(point.name)}</span>
+                        <button type="button" style="background: none; border: none; cursor: pointer; padding: 0; margin-left: 0.25rem; color: var(--task-muted);" 
+                                onclick="removePointFromGroup(${index}, '${pointId}')">&times;</button>
+                    </div>
+                `;
+            }
+        });
+        
+        html += `
+                </div>
+            </div>
+            <div class="task-condition-group__mode">
+                <span style="font-size: 0.75rem; color: var(--task-muted); margin-right: 0.5rem;">{{ _('Mode') }}:</span>
+                <button type="button" class="task-mode-btn ${group.mode === 'all' ? 'task-mode-btn--active' : ''}" 
+                        onclick="setGroupMode(${index}, 'all')">
+                    {{ _('All') }}
+                </button>
+                <button type="button" class="task-mode-btn ${group.mode === 'any' ? 'task-mode-btn--active' : ''}" 
+                        onclick="setGroupMode(${index}, 'any')">
+                    {{ _('Any One') }}
+                </button>
+                <button type="button" class="task-mode-btn ${group.mode === 'count' ? 'task-mode-btn--active' : ''}" 
+                        onclick="setGroupMode(${index}, 'count')">
+                    {{ _('At Least') }}
+                    <input type="number" class="task-mode-input" value="${group.count || 1}" min="1" 
+                           onclick="event.stopPropagation()" 
+                           onchange="setGroupCount(${index}, this.value)">
+                    {{ _('items') }}
+                </button>
+            </div>
+        </div>
+        `;
+    });
+    
+    container.innerHTML = html;
+}
+
+// 分组拖拽处理
+function handleGroupPointDragStart(e, pointId) {
+    draggedPointId = pointId;
+    e.target.classList.add('dragging');
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', pointId);
+}
+
+function handleGroupPointDragEnd(e) {
+    e.target.classList.remove('dragging');
+    draggedPointId = null;
+}
+
+function handleGroupDragOver(e) {
+    e.preventDefault();
+    e.currentTarget.classList.add('drag-over');
+}
+
+function handleGroupDragLeave(e) {
+    e.currentTarget.classList.remove('drag-over');
+}
+
+function handleGroupDrop(e, groupIndex) {
+    e.preventDefault();
+    e.currentTarget.classList.remove('drag-over');
+    
+    if (!draggedPointId) return;
+    
+    // 从其他分组移除
+    condition.groups.forEach(group => {
+        group.points = group.points.filter(pid => pid !== draggedPointId);
+    });
+    
+    // 添加到目标分组
+    if (!condition.groups[groupIndex].points.includes(draggedPointId)) {
+        condition.groups[groupIndex].points.push(draggedPointId);
+    }
+    
+    renderAvailablePoints();
+    renderConditionGroups();
+    updateConditionPreview();
+}
+
+// 从分组移除任务点
+function removePointFromGroup(groupIndex, pointId) {
+    condition.groups[groupIndex].points = condition.groups[groupIndex].points.filter(pid => pid !== pointId);
+    renderAvailablePoints();
+    renderConditionGroups();
+    updateConditionPreview();
+}
+
+// 设置分组模式
+function setGroupMode(groupIndex, mode) {
+    condition.groups[groupIndex].mode = mode;
+    renderConditionGroups();
+    updateConditionPreview();
+}
+
+// 设置分组数量要求
+function setGroupCount(groupIndex, count) {
+    condition.groups[groupIndex].count = parseInt(count) || 1;
+    updateConditionPreview();
+}
+
+// 移除条件分组
+function removeConditionGroup(index) {
+    condition.groups.splice(index, 1);
+    renderAvailablePoints();
+    renderConditionGroups();
+    updateConditionPreview();
+}
+
+// 更新条件预览
+function updateConditionPreview() {
+    const preview = document.getElementById('conditionPreview');
+    
+    let html = '<div style="font-size: 0.875rem;">';
+    
+    if (condition.type === 'all') {
+        html += `<div class="task-alert task-alert--success" style="margin-bottom: 0;">`;
+        html += `<span class="icon icon-check"></span>`;
+        html += `<span>{{ _('Complete all') }} <strong>${taskPoints.length}</strong> {{ _('task points') }}</span>`;
+        html += '</div>';
+    } else if (condition.groups && condition.groups.length > 0) {
+        html += '<div style="margin-bottom: 0.5rem;">{{ _('Need to complete:') }}</div>';
+        condition.groups.forEach((group, index) => {
+            let modeText = '';
+            if (group.mode === 'all') {
+                modeText = `{{ _('all') }} ${group.points.length} {{ _('points') }}`;
+            } else if (group.mode === 'any') {
+                modeText = `{{ _('any') }} 1 {{ _('of') }} ${group.points.length} {{ _('points') }}`;
+            } else {
+                modeText = `{{ _('at least') }} ${group.count} {{ _('of') }} ${group.points.length} {{ _('points') }}`;
+            }
+            
+            html += `
+                <div style="display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem; background: var(--task-bg); border-radius: var(--task-radius); margin-bottom: 0.5rem;">
+                    <span class="task-badge task-badge--primary">${index + 1}</span>
+                    <span>${modeText}</span>
+                </div>
+            `;
+        });
+        
+        // 检查未分组的任务点
+        const assigned = getAssignedPointIds();
+        const unassigned = taskPoints.filter(p => !assigned.has(p.id));
+        if (unassigned.length > 0) {
+            html += `<div class="task-alert task-alert--warning" style="margin-top: 0.75rem; margin-bottom: 0;">`;
+            html += `<span class="icon icon-alert"></span>`;
+            html += `<span>{{ _('Warning:') }} ${unassigned.length} {{ _('task points not assigned to any group') }}</span>`;
+            html += '</div>';
+        }
+    } else {
+        html += `<div class="task-alert task-alert--info" style="margin-bottom: 0;">`;
+        html += `<span class="icon icon-info"></span>`;
+        html += `<span>{{ _('Please add at least one group') }}</span>`;
+        html += '</div>';
+    }
+    
+    html += '</div>';
+    preview.innerHTML = html;
+}
+
+// 更新摘要信息
+function updateSummary() {
+    const info = document.getElementById('summaryInfo');
+    info.textContent = `{{ _('Task Points') }}: ${taskPoints.length}`;
+}
+
+// HTML转义
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+// 表单提交
+document.getElementById('taskForm').addEventListener('submit', function(e) {
+    // 验证
+    if (taskPoints.length === 0) {
+        e.preventDefault();
+        alert('{{ _("Please add at least one task point") }}');
+        switchTab('points');
+        return;
+    }
+    
+    // 转换条件格式以兼容后端
+    const conditionToSave = { type: condition.type };
+    if (condition.type === 'groups' && condition.groups) {
+        conditionToSave.groups = condition.groups.map(g => ({
+            points: g.points,
+            require: g.mode === 'all' ? g.points.length : (g.mode === 'any' ? 1 : g.count)
+        }));
+    }
+    
+    // 设置隐藏字段
+    document.getElementById('pointsInput').value = JSON.stringify(taskPoints);
+    document.getElementById('conditionInput').value = JSON.stringify(conditionToSave);
+});
+</script>
+{% endblock %}

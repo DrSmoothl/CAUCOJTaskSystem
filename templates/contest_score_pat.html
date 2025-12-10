@@ -1,0 +1,571 @@
+{% set page_name = "contest_score_pat" %}
+{% extends "layout/basic.html" %}
+{% block content %}
+{% include "partials/task_styles.html" %}
+
+<div class="task-page">
+  <div class="row">
+    <div class="medium-12 columns">
+      <div class="task-page-header">
+        <h1 class="task-page-title">
+          <span class="icon icon-trophy"></span>
+          {{ _('PAT Score Management') }}
+        </h1>
+        <a href="{{ url('contest_score_overview') }}" class="task-btn task-btn--outline">
+          <span class="icon icon-back"></span>
+          {{ _('Back') }}
+        </a>
+      </div>
+
+      <!-- 浏览器风格标签页 -->
+      <div class="task-browser-tabs">
+        <a href="{{ url('contest_score_pat', { query: { level: 'advanced' } }) }}" 
+           class="task-browser-tab {{ 'task-browser-tab--active' if level == 'advanced' else '' }}" 
+           style="text-decoration: none;">
+          <span class="task-browser-tab__icon">🅰️</span>
+          <span>{{ _('PAT Advanced') }}</span>
+        </a>
+        <a href="{{ url('contest_score_pat', { query: { level: 'basic' } }) }}" 
+           class="task-browser-tab {{ 'task-browser-tab--active' if level == 'basic' else '' }}"
+           style="text-decoration: none;">
+          <span class="task-browser-tab__icon">🅱️</span>
+          <span>{{ _('PAT Basic') }}</span>
+        </a>
+      </div>
+
+      <!-- 添加分数区域 -->
+      <div class="task-card" style="margin-bottom: 1.5rem;">
+        <div class="task-card__header">
+          <h2 class="task-card__title" style="font-size: 1rem;">
+            <span class="icon icon-add"></span>
+            {{ _('Add PAT Score') }}
+          </h2>
+        </div>
+        <div class="task-card__body">
+          <form id="addScoreForm" method="post">
+            <input type="hidden" name="level" value="{{ level }}">
+            <div class="row">
+              <div class="medium-3 columns">
+                <div class="task-form-group">
+                  <label class="task-label">{{ _('Select User') }} *</label>
+                  <div class="user-search-container">
+                    <input type="text" id="userSearchInput" class="task-input" 
+                           placeholder="{{ _('Search user...') }}" autocomplete="off">
+                    <input type="hidden" name="userId" id="selectedUserId" required>
+                    <div id="userSearchResults" class="user-search-results"></div>
+                  </div>
+                </div>
+              </div>
+              <div class="medium-2 columns">
+                <div class="task-form-group">
+                  <label class="task-label">{{ _('Year') }} *</label>
+                  <input type="number" name="year" id="scoreYear" class="task-input" 
+                         min="2010" max="2100" value="{{ currentYear }}" required>
+                </div>
+              </div>
+              <div class="medium-2 columns">
+                <div class="task-form-group">
+                  <label class="task-label">{{ _('Season') }} *</label>
+                  <select name="season" class="task-select" required>
+                    {% for s in seasons %}
+                    <option value="{{ s.id }}">{{ s.name }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+              </div>
+              <div class="medium-2 columns">
+                <div class="task-form-group">
+                  <label class="task-label">{{ _('Score (0-100)') }} *</label>
+                  <input type="number" name="score" class="task-input" 
+                         min="0" max="100" step="0.5" placeholder="0-100" required>
+                </div>
+              </div>
+              <div class="medium-3 columns">
+                <div class="task-form-group">
+                  <label class="task-label">&nbsp;</label>
+                  <button type="submit" class="task-btn task-btn--primary" style="width: 100%;">
+                    <span class="icon icon-add"></span>
+                    {{ _('Add Score') }}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- 分数列表 -->
+      <div class="task-card">
+        <div class="task-card__header">
+          <h2 class="task-card__title" style="font-size: 1rem;">
+            <span class="icon icon-list"></span>
+            {{ _('PAT Advanced') if level == 'advanced' else _('PAT Basic') }} {{ _('Score Records') }}
+          </h2>
+          <span class="task-badge task-badge--primary">{{ scores | length }}</span>
+        </div>
+        <div class="task-card__body" style="padding: 0;">
+          {% if scores.length > 0 %}
+          <div class="task-table-wrapper">
+            <table class="task-table">
+              <thead>
+                <tr>
+                  <th>{{ _('User') }}</th>
+                  <th>{{ _('Year') }}</th>
+                  <th>{{ _('Season') }}</th>
+                  <th>{{ _('Score') }}</th>
+                  <th>{{ _('Recorded by') }}</th>
+                  <th>{{ _('Recorded at') }}</th>
+                  <th>{{ _('Actions') }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for score in scores %}
+                <tr class="task-animate-in" data-score-id="{{ score._id }}">
+                  <td>
+                    <a href="{{ url('user_detail', { uid: score.userId }) }}" class="task-link">
+                      {{ udict[score.userId].uname if udict[score.userId] else score.userId }}
+                    </a>
+                  </td>
+                  <td>
+                    <span class="field-display field-display--year-{{ score._id }}">{{ score.year }}</span>
+                    <input type="number" class="task-input field-edit field-edit--year-{{ score._id }}" 
+                           id="year-input-{{ score._id }}"
+                           min="2010" max="2100" value="{{ score.year }}"
+                           style="display: none; width: 80px; padding: 0.25rem 0.5rem; font-size: 0.875rem;">
+                  </td>
+                  <td>
+                    <span class="field-display field-display--season-{{ score._id }}">
+                      {% if score.season == 'spring' %}{{ _('Spring') }}
+                      {% elif score.season == 'summer' %}{{ _('Summer') }}
+                      {% elif score.season == 'autumn' %}{{ _('Autumn') }}
+                      {% elif score.season == 'winter' %}{{ _('Winter') }}
+                      {% endif %}
+                    </span>
+                    <select class="task-select field-edit field-edit--season-{{ score._id }}" 
+                            id="season-input-{{ score._id }}"
+                            style="display: none; width: 90px; padding: 0.25rem 0.5rem; font-size: 0.875rem;">
+                      <option value="spring" {{ 'selected' if score.season == 'spring' else '' }}>{{ _('Spring') }}</option>
+                      <option value="summer" {{ 'selected' if score.season == 'summer' else '' }}>{{ _('Summer') }}</option>
+                      <option value="autumn" {{ 'selected' if score.season == 'autumn' else '' }}>{{ _('Autumn') }}</option>
+                      <option value="winter" {{ 'selected' if score.season == 'winter' else '' }}>{{ _('Winter') }}</option>
+                    </select>
+                  </td>
+                  <td>
+                    <span class="field-display field-display--score-{{ score._id }}">
+                      <span class="task-badge {{ 'task-badge--success' if score.score >= 60 else 'task-badge--warning' }}">
+                        {{ score.score }}
+                      </span>
+                    </span>
+                    <input type="number" class="task-input field-edit field-edit--score-{{ score._id }}" 
+                           id="score-input-{{ score._id }}"
+                           min="0" max="100" step="0.5" value="{{ score.score }}"
+                           style="display: none; width: 80px; padding: 0.25rem 0.5rem; font-size: 0.875rem;">
+                  </td>
+                  <td>
+                    {% if udict[score.createdBy] %}
+                      {{ udict[score.createdBy].uname }}
+                    {% else %}
+                      -
+                    {% endif %}
+                  </td>
+                  <td>{{ datetimeSpan(score.createdAt) | safe }}</td>
+                  <td>
+                    <span class="action-display action-display--{{ score._id }}">
+                      <button type="button" class="task-btn task-btn--sm task-btn--ghost" 
+                              onclick="startEditRecord('{{ score._id }}')"
+                              title="{{ _('Edit') }}">
+                        <span class="icon icon-edit"></span>
+                      </button>
+                      <button type="button" class="task-btn task-btn--sm task-btn--ghost" 
+                              style="color: var(--task-danger);"
+                              onclick="deleteScore('{{ score._id }}')">
+                        <span class="icon icon-delete"></span>
+                      </button>
+                    </span>
+                    <span class="action-edit action-edit--{{ score._id }}" style="display: none;">
+                      <button type="button" class="task-btn task-btn--sm task-btn--primary" 
+                              onclick="saveRecord('{{ score._id }}')">
+                        <span class="icon icon-check"></span>
+                      </button>
+                      <button type="button" class="task-btn task-btn--sm task-btn--ghost" 
+                              onclick="cancelEditRecord('{{ score._id }}')">
+                        <span class="icon icon-close"></span>
+                      </button>
+                    </span>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% else %}
+          <div class="task-empty">
+            <div class="task-empty__icon">📝</div>
+            <div class="task-empty__text">{{ _('No scores recorded yet') }}</div>
+            <div style="color: var(--task-muted); margin-top: 0.5rem;">{{ _('Start by adding a new score record') }}</div>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- 分页 -->
+      {% if pageCount > 1 %}
+      <div class="task-pagination">
+        {% if page > 1 %}
+        <a href="{{ url('contest_score_pat', { query: { level: level, page: page - 1 } }) }}" class="task-btn task-btn--outline">
+          {{ _('Previous') }}
+        </a>
+        {% endif %}
+        <span class="task-pagination__info">{{ page }} / {{ pageCount }}</span>
+        {% if page < pageCount %}
+        <a href="{{ url('contest_score_pat', { query: { level: level, page: page + 1 } }) }}" class="task-btn task-btn--outline">
+          {{ _('Next') }}
+        </a>
+        {% endif %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<style>
+/* 用户搜索下拉框 */
+.user-search-container {
+    position: relative;
+}
+
+.user-search-results {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: white;
+    border: 1px solid var(--task-border);
+    border-radius: var(--task-radius);
+    box-shadow: var(--task-shadow-md);
+    max-height: 240px;
+    overflow-y: auto;
+    z-index: 1000;
+    display: none;
+}
+
+.user-search-results.show {
+    display: block;
+}
+
+.user-search-item {
+    padding: 0.75rem 1rem;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--task-border);
+    transition: background 0.15s ease;
+}
+
+.user-search-item:last-child {
+    border-bottom: none;
+}
+
+.user-search-item:hover {
+    background: var(--task-primary-light);
+}
+
+.user-search-item__name {
+    font-weight: 500;
+}
+
+.user-search-item__email {
+    font-size: 0.75rem;
+    color: var(--task-muted);
+}
+
+.user-search-item__id {
+    font-size: 0.75rem;
+    color: var(--task-muted);
+    background: var(--task-bg);
+    padding: 0.125rem 0.5rem;
+    border-radius: 4px;
+}
+
+.user-search-loading {
+    padding: 1rem;
+    text-align: center;
+    color: var(--task-muted);
+}
+
+.user-search-empty {
+    padding: 1rem;
+    text-align: center;
+    color: var(--task-muted);
+}
+
+/* 选中用户标签 */
+.selected-user-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: var(--task-primary-light);
+    border: 1px solid var(--task-primary);
+    color: var(--task-primary-dark);
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--task-radius);
+    font-size: 0.875rem;
+}
+
+.selected-user-tag__remove {
+    cursor: pointer;
+    opacity: 0.7;
+    transition: opacity 0.15s;
+}
+
+.selected-user-tag__remove:hover {
+    opacity: 1;
+}
+
+/* 表格包装 */
+.task-table-wrapper {
+    overflow-x: auto;
+}
+
+.task-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.task-table th,
+.task-table td {
+    padding: 0.75rem 1rem;
+    text-align: left;
+    border-bottom: 1px solid var(--task-border);
+}
+
+.task-table th {
+    background: var(--task-bg);
+    font-weight: 600;
+    font-size: 0.8125rem;
+    text-transform: uppercase;
+    letter-spacing: 0.025em;
+    color: var(--task-muted);
+}
+
+.task-table tbody tr:hover {
+    background: var(--task-bg);
+}
+
+.task-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+/* 分页 */
+.task-pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 1rem;
+    margin-top: 1.5rem;
+}
+
+.task-pagination__info {
+    color: var(--task-muted);
+    font-size: 0.875rem;
+}
+
+/* 链接样式 */
+.task-link {
+    color: var(--task-primary);
+    text-decoration: none;
+}
+
+.task-link:hover {
+    text-decoration: underline;
+}
+
+/* Score Records 翻译 */
+</style>
+
+<script>
+// 用户搜索功能
+const userSearchInput = document.getElementById('userSearchInput');
+const userSearchResults = document.getElementById('userSearchResults');
+const selectedUserIdInput = document.getElementById('selectedUserId');
+let searchTimeout = null;
+let selectedUser = null;
+
+userSearchInput.addEventListener('input', function() {
+    const keyword = this.value.trim();
+    
+    if (searchTimeout) {
+        clearTimeout(searchTimeout);
+    }
+    
+    if (keyword.length < 1) {
+        userSearchResults.classList.remove('show');
+        return;
+    }
+    
+    userSearchResults.innerHTML = '<div class="user-search-loading">{{ _("Searching...") }}</div>';
+    userSearchResults.classList.add('show');
+    
+    searchTimeout = setTimeout(async () => {
+        try {
+            const response = await fetch(`{{ url('api_user_search') }}?keyword=${encodeURIComponent(keyword)}`);
+            const users = await response.json();
+            
+            if (users.length === 0) {
+                userSearchResults.innerHTML = '<div class="user-search-empty">{{ _("User not found") }}</div>';
+            } else {
+                userSearchResults.innerHTML = users.map(user => `
+                    <div class="user-search-item" onclick="selectUser(${user._id}, '${escapeHtml(user.uname)}')">
+                        <div>
+                            <div class="user-search-item__name">${escapeHtml(user.uname)}</div>
+                            <div class="user-search-item__email">${escapeHtml(user.mail || '')}</div>
+                        </div>
+                        <span class="user-search-item__id">UID: ${user._id}</span>
+                    </div>
+                `).join('');
+            }
+        } catch (err) {
+            userSearchResults.innerHTML = '<div class="user-search-empty">{{ _("Search failed") }}</div>';
+        }
+    }, 300);
+});
+
+// 点击外部关闭搜索结果
+document.addEventListener('click', function(e) {
+    if (!e.target.closest('.user-search-container')) {
+        userSearchResults.classList.remove('show');
+    }
+});
+
+// 选择用户
+function selectUser(userId, username) {
+    selectedUser = { id: userId, name: username };
+    selectedUserIdInput.value = userId;
+    userSearchInput.value = username;
+    userSearchResults.classList.remove('show');
+    
+    // 显示选中标签
+    userSearchInput.style.color = 'var(--task-primary-dark)';
+    userSearchInput.style.fontWeight = '500';
+}
+
+// 清除选中用户
+function clearSelectedUser() {
+    selectedUser = null;
+    selectedUserIdInput.value = '';
+    userSearchInput.value = '';
+    userSearchInput.style.color = '';
+    userSearchInput.style.fontWeight = '';
+}
+
+// HTML转义
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+// 删除分数
+async function deleteScore(id) {
+    if (!confirm('{{ _("Are you sure to delete this score record?") }}')) {
+        return;
+    }
+    
+    try {
+        const response = await fetch('{{ url("contest_score_pat_delete") }}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+            },
+            body: `id=${id}`
+        });
+        
+        if (response.ok) {
+            location.reload();
+        } else {
+            alert('{{ _("Delete failed") }}');
+        }
+    } catch (err) {
+        alert('{{ _("Delete failed") }}');
+    }
+}
+
+// 开始编辑记录
+function startEditRecord(id) {
+    // 隐藏显示元素，显示编辑元素
+    document.querySelector('.field-display--year-' + id).style.display = 'none';
+    document.querySelector('.field-display--season-' + id).style.display = 'none';
+    document.querySelector('.field-display--score-' + id).style.display = 'none';
+    document.querySelector('.action-display--' + id).style.display = 'none';
+    
+    document.querySelector('.field-edit--year-' + id).style.display = 'inline-block';
+    document.querySelector('.field-edit--season-' + id).style.display = 'inline-block';
+    document.querySelector('.field-edit--score-' + id).style.display = 'inline-block';
+    document.querySelector('.action-edit--' + id).style.display = 'inline-flex';
+}
+
+// 取消编辑记录
+function cancelEditRecord(id) {
+    // 隐藏编辑元素，显示显示元素
+    document.querySelector('.field-display--year-' + id).style.display = 'inline';
+    document.querySelector('.field-display--season-' + id).style.display = 'inline';
+    document.querySelector('.field-display--score-' + id).style.display = 'inline';
+    document.querySelector('.action-display--' + id).style.display = 'inline-flex';
+    
+    document.querySelector('.field-edit--year-' + id).style.display = 'none';
+    document.querySelector('.field-edit--season-' + id).style.display = 'none';
+    document.querySelector('.field-edit--score-' + id).style.display = 'none';
+    document.querySelector('.action-edit--' + id).style.display = 'none';
+}
+
+// 保存记录
+async function saveRecord(id) {
+    const year = parseInt(document.getElementById('year-input-' + id).value);
+    const season = document.getElementById('season-input-' + id).value;
+    const score = parseFloat(document.getElementById('score-input-' + id).value);
+    
+    // 验证
+    if (isNaN(year) || year < 2010 || year > 2100) {
+        alert('{{ _("Invalid year") }}');
+        return;
+    }
+    if (!['spring', 'summer', 'autumn', 'winter'].includes(season)) {
+        alert('{{ _("Invalid season") }}');
+        return;
+    }
+    if (isNaN(score) || score < 0 || score > 100) {
+        alert('{{ _("Invalid score") }}');
+        return;
+    }
+    
+    try {
+        const response = await fetch('{{ url("contest_score_pat_edit") }}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+            },
+            body: `id=${id}&year=${year}&season=${season}&score=${score}`
+        });
+        
+        if (response.ok) {
+            location.reload();
+        } else {
+            alert('{{ _("Save failed") }}');
+        }
+    } catch (err) {
+        alert('{{ _("Save failed") }}');
+    }
+}
+
+// 表单提交验证
+document.getElementById('addScoreForm').addEventListener('submit', function(e) {
+    if (!selectedUserIdInput.value) {
+        e.preventDefault();
+        alert('{{ _("Please select a user") }}');
+        userSearchInput.focus();
+        return;
+    }
+});
+</script>
+{% endblock %}

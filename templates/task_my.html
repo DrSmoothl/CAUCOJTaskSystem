@@ -1,0 +1,355 @@
+{% set page_name = "task_my" %}
+{% extends "layout/basic.html" %}
+{% block content %}
+{% include "partials/task_styles.html" %}
+
+<div class="task-page">
+  <div class="row">
+    <div class="medium-12 columns">
+      <div class="task-page-header">
+        <h1 class="task-page-title">
+          <span class="icon icon-user"></span>
+          {{ _('My Tasks') }}
+        </h1>
+        <a href="{{ url('task_center') }}" class="task-btn task-btn--outline">
+          <span class="icon icon-flag"></span>
+          {{ _('Task Center') }}
+        </a>
+      </div>
+
+      <!-- 统计概览 -->
+      <div class="row" style="margin-bottom: 1.5rem;">
+        <div class="medium-3 columns">
+          <div class="task-card task-stat-card">
+            <div class="task-stat-card__value">{{ stats.total | default(0) }}</div>
+            <div class="task-stat-card__label">{{ _('Total Tasks') }}</div>
+          </div>
+        </div>
+        <div class="medium-3 columns">
+          <div class="task-card task-stat-card task-stat-card--progress">
+            <div class="task-stat-card__value">{{ stats.inProgress | default(0) }}</div>
+            <div class="task-stat-card__label">{{ _('In Progress') }}</div>
+          </div>
+        </div>
+        <div class="medium-3 columns">
+          <div class="task-card task-stat-card task-stat-card--completed">
+            <div class="task-stat-card__value">{{ stats.completed | default(0) }}</div>
+            <div class="task-stat-card__label">{{ _('Completed') }}</div>
+          </div>
+        </div>
+        <div class="medium-3 columns">
+          <div class="task-card task-stat-card">
+            <div class="task-stat-card__value">
+              {% if stats.total and stats.total > 0 %}
+              {{ ((stats.completed | default(0) / stats.total) * 100) | round(0) }}%
+              {% else %}
+              0%
+              {% endif %}
+            </div>
+            <div class="task-stat-card__label">{{ _('Completion Rate') }}</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 筛选标签 -->
+      <div class="task-card" style="margin-bottom: 1.5rem;">
+        <div class="task-card__body" style="padding: 1rem;">
+          <div class="task-tabs">
+            <a href="{{ url('task_my') }}" 
+               class="task-tab {{ 'task-tab--active' if not filter else '' }}">
+              {{ _('All') }}
+            </a>
+            <a href="{{ url('task_my') }}?filter=in_progress" 
+               class="task-tab {{ 'task-tab--active' if filter == 'in_progress' else '' }}">
+              {{ _('In Progress') }}
+            </a>
+            <a href="{{ url('task_my') }}?filter=completed" 
+               class="task-tab {{ 'task-tab--active' if filter == 'completed' else '' }}">
+              {{ _('Completed') }}
+            </a>
+            <a href="{{ url('task_my') }}?filter=assigned" 
+               class="task-tab {{ 'task-tab--active' if filter == 'assigned' else '' }}">
+              {{ _('Admin Assigned') }}
+            </a>
+            <a href="{{ url('task_my') }}?filter=claimed" 
+               class="task-tab {{ 'task-tab--active' if filter == 'claimed' else '' }}">
+              {{ _('Self Claimed') }}
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- 任务列表 -->
+      {% if assignments | length > 0 %}
+      <div class="task-my-list">
+        {% for assignment in assignments %}
+        {% set task = tasks[assignment.taskId] %}
+        {% if task %}
+        <div class="task-card task-my-card task-animate-in">
+          <div class="task-my-card__main">
+            <div class="task-my-card__header">
+              <div>
+                <h3 class="task-my-card__title">
+                  <a href="{{ url('task_detail', taskId=task._id) }}">{{ task.title }}</a>
+                </h3>
+                <div class="task-my-card__meta">
+                  {% if assignment.assignedBy %}
+                  <span class="task-badge task-badge--info">{{ _('Admin Assigned') }}</span>
+                  {% else %}
+                  <span class="task-badge task-badge--secondary">{{ _('Self Claimed') }}</span>
+                  {% endif %}
+                  
+                  {% if assignment.isCompleted %}
+                  <span class="task-badge task-badge--success">{{ _('Completed') }}</span>
+                  {% else %}
+                  <span class="task-badge task-badge--warning">{{ _('In Progress') }}</span>
+                  {% endif %}
+                  
+                  <span style="color: var(--task-muted); font-size: 0.75rem;">
+                    {{ _('Claimed at') }} {{ datetimeSpan(assignment.assignedAt, false, 'YYYY-MM-DD HH:mm') | safe }}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div class="task-my-card__progress">
+              {% set completedCount = assignment.completedPoints | length if assignment.completedPoints else 0 %}
+              {% set totalCount = task.points | length %}
+              <div class="task-my-card__progress-info">
+                <span>{{ _('Progress') }}</span>
+                <span>{{ completedCount }}/{{ totalCount }} {{ _('points') }} ({{ ((completedCount / totalCount) * 100) | round(0) if totalCount > 0 else 0 }}%)</span>
+              </div>
+              <div class="task-progress task-progress--lg">
+                <div class="task-progress__bar {{ 'task-progress__bar--success' if assignment.isCompleted else '' }}" 
+                     style="width: {{ (completedCount / totalCount * 100) if totalCount > 0 else 0 }}%;"></div>
+              </div>
+            </div>
+
+            <!-- 任务点状态 -->
+            <div class="task-my-card__points">
+              {% for point in task.points %}
+              {% set isCompleted = assignment.completedPoints and point.id in assignment.completedPoints %}
+              <div class="task-point-status {{ 'task-point-status--completed' if isCompleted else '' }}">
+                <span class="task-point-status__icon">
+                  {% if isCompleted %}
+                  <span class="icon icon-check"></span>
+                  {% else %}
+                  <span class="icon icon-time"></span>
+                  {% endif %}
+                </span>
+                <span class="task-point-status__name">{{ point.name }}</span>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+
+          <div class="task-my-card__actions">
+            <a href="{{ url('task_detail', taskId=task._id) }}" class="task-btn task-btn--primary">
+              {{ _('View Details') }}
+            </a>
+            {% if not assignment.assignedBy and not assignment.isCompleted %}
+            <form method="post" action="{{ url('task_cancel', assignmentId=assignment._id) }}" 
+                  onsubmit="return confirm('{{ _('Are you sure you want to cancel this task?') }}');">
+              <button type="submit" class="task-btn task-btn--outline" style="color: var(--task-danger); border-color: var(--task-danger);">
+                {{ _('Cancel Task') }}
+              </button>
+            </form>
+            {% endif %}
+          </div>
+        </div>
+        {% endif %}
+        {% endfor %}
+      </div>
+
+      <!-- 分页 -->
+      {% if totalPages > 1 %}
+      <div style="display: flex; justify-content: center; margin-top: 2rem;">
+        <div style="display: flex; gap: 0.5rem;">
+          {% if page > 1 %}
+          <a href="?page={{ page - 1 }}{{ '&filter=' + filter if filter else '' }}" 
+             class="task-btn task-btn--outline task-btn--sm">
+            {{ _('Previous') }}
+          </a>
+          {% endif %}
+          
+          {% for p in range(1, totalPages + 1) %}
+          {% if p == page %}
+          <span class="task-btn task-btn--primary task-btn--sm">{{ p }}</span>
+          {% elif p == 1 or p == totalPages or (p >= page - 2 and p <= page + 2) %}
+          <a href="?page={{ p }}{{ '&filter=' + filter if filter else '' }}" 
+             class="task-btn task-btn--outline task-btn--sm">{{ p }}</a>
+          {% elif p == page - 3 or p == page + 3 %}
+          <span class="task-btn task-btn--ghost task-btn--sm">...</span>
+          {% endif %}
+          {% endfor %}
+          
+          {% if page < totalPages %}
+          <a href="?page={{ page + 1 }}{{ '&filter=' + filter if filter else '' }}" 
+             class="task-btn task-btn--outline task-btn--sm">
+            {{ _('Next') }}
+          </a>
+          {% endif %}
+        </div>
+      </div>
+      {% endif %}
+
+      {% else %}
+      <div class="task-card">
+        <div class="task-empty">
+          <div class="task-empty__icon">
+            <span class="icon icon-inbox" style="font-size: 4rem; color: var(--task-muted);"></span>
+          </div>
+          <div class="task-empty__text">{{ _('You have not claimed any tasks yet') }}</div>
+          <div style="margin-top: 1rem;">
+            <a href="{{ url('task_center') }}" class="task-btn task-btn--primary">
+              <span class="icon icon-flag"></span>
+              {{ _('Browse Tasks') }}
+            </a>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<style>
+.task-stat-card {
+  text-align: center;
+  padding: 1.5rem 1rem;
+}
+
+.task-stat-card__value {
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--task-primary);
+  line-height: 1.2;
+}
+
+.task-stat-card--progress .task-stat-card__value {
+  color: var(--task-warning);
+}
+
+.task-stat-card--completed .task-stat-card__value {
+  color: var(--task-success);
+}
+
+.task-stat-card__label {
+  font-size: 0.875rem;
+  color: var(--task-muted);
+  margin-top: 0.25rem;
+}
+
+.task-my-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.task-my-card {
+  display: flex;
+  gap: 1rem;
+  padding: 0;
+  overflow: hidden;
+}
+
+.task-my-card__main {
+  flex: 1;
+  padding: 1.25rem;
+}
+
+.task-my-card__header {
+  margin-bottom: 1rem;
+}
+
+.task-my-card__title {
+  font-size: 1.125rem;
+  font-weight: 600;
+  margin: 0 0 0.5rem 0;
+}
+
+.task-my-card__title a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.task-my-card__title a:hover {
+  color: var(--task-primary);
+}
+
+.task-my-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.task-my-card__progress {
+  margin-bottom: 1rem;
+}
+
+.task-my-card__progress-info {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.875rem;
+  margin-bottom: 0.5rem;
+}
+
+.task-progress--lg {
+  height: 0.75rem;
+}
+
+.task-progress__bar--success {
+  background: var(--task-success);
+}
+
+.task-my-card__points {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.task-point-status {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0.75rem;
+  background: var(--task-bg-alt);
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  color: var(--task-muted);
+}
+
+.task-point-status--completed {
+  background: rgba(34, 197, 94, 0.1);
+  color: var(--task-success);
+}
+
+.task-point-status__icon {
+  font-size: 0.75rem;
+}
+
+.task-my-card__actions {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 1.25rem;
+  background: var(--task-bg-alt);
+  border-left: 1px solid var(--task-border);
+  min-width: 150px;
+}
+
+@media (max-width: 768px) {
+  .task-my-card {
+    flex-direction: column;
+  }
+  
+  .task-my-card__actions {
+    flex-direction: row;
+    border-left: none;
+    border-top: 1px solid var(--task-border);
+  }
+}
+</style>
+{% endblock %}

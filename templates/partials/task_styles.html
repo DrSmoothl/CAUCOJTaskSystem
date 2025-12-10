@@ -1,0 +1,989 @@
+<style>
+/* ============ 任务系统 - 天蓝色 Shadcn UI 风格 ============ */
+:root {
+    --task-primary: #0ea5e9;
+    --task-primary-hover: #0284c7;
+    --task-primary-light: #e0f2fe;
+    --task-primary-dark: #0369a1;
+    --task-success: #22c55e;
+    --task-success-light: #dcfce7;
+    --task-warning: #f59e0b;
+    --task-warning-light: #fef3c7;
+    --task-danger: #ef4444;
+    --task-danger-light: #fee2e2;
+    --task-muted: #64748b;
+    --task-border: #e2e8f0;
+    --task-bg: #f8fafc;
+    --task-card-bg: #ffffff;
+    --task-radius: 0.5rem;
+    --task-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+    --task-shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+}
+
+.task-page {
+    background: var(--task-bg);
+    min-height: 100vh;
+    padding: 1.5rem 0;
+}
+
+/* 卡片样式 */
+.task-card {
+    background: var(--task-card-bg);
+    border: 1px solid var(--task-border);
+    border-radius: var(--task-radius);
+    box-shadow: var(--task-shadow);
+    overflow: hidden;
+    transition: box-shadow 0.2s ease;
+}
+
+.task-card--flex {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.task-card:hover {
+    box-shadow: var(--task-shadow-md);
+}
+
+.task-card__header {
+    padding: 1.25rem 1.5rem;
+    border-bottom: 1px solid var(--task-border);
+    background: linear-gradient(135deg, var(--task-primary-light) 0%, var(--task-card-bg) 100%);
+}
+
+.task-card__title {
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--task-primary-dark);
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.task-card__body {
+    padding: 1.5rem;
+}
+
+.task-card__body--grow {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.task-card__footer {
+    padding: 1rem 1.5rem;
+    border-top: 1px solid var(--task-border);
+    background: var(--task-bg);
+}
+
+.task-card__footer--sticky {
+    margin-top: auto;
+    padding: 1rem;
+    background: var(--task-bg-alt, var(--task-bg));
+    border-top: 1px solid var(--task-border);
+}
+
+/* 按钮样式 */
+.task-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    border-radius: var(--task-radius);
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.task-btn--primary {
+    background: var(--task-primary);
+    color: white;
+    border-color: var(--task-primary);
+}
+
+.task-btn--primary:hover {
+    background: var(--task-primary-hover);
+    border-color: var(--task-primary-hover);
+    color: white;
+    text-decoration: none;
+}
+
+.task-btn--outline {
+    background: transparent;
+    color: var(--task-primary);
+    border-color: var(--task-primary);
+}
+
+.task-btn--outline:hover {
+    background: var(--task-primary-light);
+    color: var(--task-primary-dark);
+    text-decoration: none;
+}
+
+.task-btn--ghost {
+    background: transparent;
+    color: var(--task-muted);
+    border-color: transparent;
+}
+
+.task-btn--ghost:hover {
+    background: var(--task-bg);
+    color: var(--task-primary);
+}
+
+.task-btn--danger {
+    background: var(--task-danger);
+    color: white;
+    border-color: var(--task-danger);
+}
+
+.task-btn--danger:hover {
+    background: #dc2626;
+    border-color: #dc2626;
+}
+
+.task-btn--success {
+    background: var(--task-success);
+    color: white;
+    border-color: var(--task-success);
+}
+
+.task-btn--sm {
+    padding: 0.25rem 0.75rem;
+    font-size: 0.75rem;
+}
+
+.task-btn--lg {
+    padding: 0.75rem 1.5rem;
+    font-size: 1rem;
+}
+
+/* 徽章样式 */
+.task-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.25rem 0.625rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    border-radius: 9999px;
+    white-space: nowrap;
+}
+
+.task-badge--primary {
+    background: var(--task-primary-light);
+    color: var(--task-primary-dark);
+}
+
+.task-badge--success {
+    background: var(--task-success-light);
+    color: #166534;
+}
+
+.task-badge--warning {
+    background: var(--task-warning-light);
+    color: #92400e;
+}
+
+.task-badge--danger {
+    background: var(--task-danger-light);
+    color: #991b1b;
+}
+
+.task-badge--muted {
+    background: #f1f5f9;
+    color: var(--task-muted);
+}
+
+/* 进度条 */
+.task-progress {
+    width: 100%;
+    height: 0.5rem;
+    background: var(--task-border);
+    border-radius: 9999px;
+    overflow: hidden;
+}
+
+.task-progress__bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--task-primary) 0%, var(--task-success) 100%);
+    border-radius: 9999px;
+    transition: width 0.3s ease;
+}
+
+.task-progress--success .task-progress__bar {
+    background: var(--task-success);
+}
+
+/* 表格样式 */
+.task-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.task-table th,
+.task-table td {
+    padding: 0.875rem 1rem;
+    text-align: left;
+    border-bottom: 1px solid var(--task-border);
+}
+
+.task-table th {
+    font-weight: 500;
+    color: var(--task-muted);
+    font-size: 0.875rem;
+    background: var(--task-bg);
+}
+
+.task-table tr:hover td {
+    background: var(--task-primary-light);
+}
+
+.task-table tr:last-child td {
+    border-bottom: none;
+}
+
+/* 表单样式 */
+.task-form-group {
+    margin-bottom: 1.25rem;
+}
+
+.task-label {
+    display: block;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: #374151;
+    margin-bottom: 0.5rem;
+}
+
+.task-input,
+.task-textarea,
+.task-select {
+    width: 100%;
+    padding: 0.625rem 0.875rem;
+    font-size: 0.875rem;
+    border: 1px solid var(--task-border);
+    border-radius: var(--task-radius);
+    background: white;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.task-input:focus,
+.task-textarea:focus,
+.task-select:focus {
+    outline: none;
+    border-color: var(--task-primary);
+    box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.1);
+}
+
+.task-textarea {
+    min-height: 120px;
+    resize: vertical;
+}
+
+/* 任务项样式 */
+.task-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+    padding: 1.25rem;
+    border: 1px solid var(--task-border);
+    border-radius: var(--task-radius);
+    background: white;
+    transition: all 0.2s ease;
+    margin-bottom: 1rem;
+}
+
+.task-item:hover {
+    border-color: var(--task-primary);
+    box-shadow: var(--task-shadow);
+}
+
+.task-item__icon {
+    width: 48px;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--task-radius);
+    background: var(--task-primary-light);
+    color: var(--task-primary);
+    font-size: 1.5rem;
+    flex-shrink: 0;
+}
+
+.task-item__content {
+    flex: 1;
+    min-width: 0;
+}
+
+.task-item__title {
+    font-size: 1rem;
+    font-weight: 600;
+    color: #1f2937;
+    margin: 0 0 0.25rem 0;
+}
+
+.task-item__desc {
+    font-size: 0.875rem;
+    color: var(--task-muted);
+    margin: 0 0 0.75rem 0;
+}
+
+.task-item__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    font-size: 0.75rem;
+    color: var(--task-muted);
+}
+
+.task-item__actions {
+    display: flex;
+    gap: 0.5rem;
+    flex-shrink: 0;
+}
+
+/* 任务点卡片 */
+.task-point-card {
+    border: 1px solid var(--task-border);
+    border-radius: var(--task-radius);
+    padding: 1rem;
+    margin-bottom: 0.75rem;
+    background: white;
+    position: relative;
+}
+
+.task-point-card.dragging {
+    opacity: 0.5;
+    border-style: dashed;
+}
+
+.task-point-card__header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.75rem;
+}
+
+.task-point-card__name {
+    font-weight: 500;
+    color: #1f2937;
+}
+
+.task-point-card__drag {
+    cursor: grab;
+    color: var(--task-muted);
+    padding: 0.25rem 0.5rem;
+    background: var(--task-bg);
+    border-radius: 4px;
+    user-select: none;
+    font-size: 0.875rem;
+}
+
+.task-point-card__drag:hover {
+    background: var(--task-primary-light);
+    color: var(--task-primary);
+}
+
+.task-point-card__drag:active {
+    cursor: grabbing;
+}
+
+.task-point-card__params {
+    display: grid;
+    gap: 0.75rem;
+}
+
+/* 拖拽任务点标签 */
+.task-point-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    background: white;
+    border: 1px solid var(--task-border);
+    border-radius: var(--task-radius);
+    font-size: 0.8125rem;
+    cursor: grab;
+    transition: all 0.15s ease;
+    user-select: none;
+}
+
+.task-point-tag:hover {
+    border-color: var(--task-primary);
+    background: var(--task-primary-light);
+}
+
+.task-point-tag.dragging {
+    opacity: 0.5;
+    border-style: dashed;
+}
+
+.task-point-tag__index {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.25rem;
+    height: 1.25rem;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    background: var(--task-primary);
+    color: white;
+    border-radius: 50%;
+}
+
+/* 分组区域 */
+.task-group-zone {
+    min-height: 80px;
+    border: 2px dashed var(--task-border);
+    border-radius: var(--task-radius);
+    padding: 1rem;
+    background: var(--task-bg);
+    transition: all 0.15s ease;
+}
+
+.task-group-zone.drag-over {
+    border-color: var(--task-primary);
+    background: var(--task-primary-light);
+}
+
+.task-group-zone__empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 60px;
+    color: var(--task-muted);
+    font-size: 0.875rem;
+}
+
+.task-group-zone__items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+/* 分组模式选择 */
+.task-group-mode {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--task-border);
+}
+
+.task-group-mode__option {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.375rem 0.75rem;
+    font-size: 0.75rem;
+    border: 1px solid var(--task-border);
+    border-radius: var(--task-radius);
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.task-group-mode__option:hover {
+    border-color: var(--task-primary);
+}
+
+.task-group-mode__option--active {
+    background: var(--task-primary);
+    border-color: var(--task-primary);
+    color: white;
+}
+
+.task-group-mode__option input {
+    display: none;
+}
+
+/* 统计卡片 */
+.task-stat-card {
+    text-align: center;
+    padding: 1.5rem;
+    border: 1px solid var(--task-border);
+    border-radius: var(--task-radius);
+    background: white;
+}
+
+.task-stat-card__value {
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--task-primary);
+    line-height: 1;
+    margin-bottom: 0.5rem;
+}
+
+.task-stat-card__label {
+    font-size: 0.875rem;
+    color: var(--task-muted);
+}
+
+/* 空状态 */
+.task-empty {
+    text-align: center;
+    padding: 3rem;
+    color: var(--task-muted);
+}
+
+.task-empty__icon {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+    opacity: 0.5;
+}
+
+.task-empty__text {
+    font-size: 0.875rem;
+}
+
+/* 分组条件编辑器 */
+.task-group-editor {
+    border: 1px solid var(--task-border);
+    border-radius: var(--task-radius);
+    padding: 1rem;
+    margin-top: 0.75rem;
+    background: var(--task-bg);
+}
+
+.task-group {
+    border: 1px solid var(--task-border);
+    border-radius: var(--task-radius);
+    padding: 1rem;
+    margin-bottom: 0.75rem;
+    background: white;
+}
+
+.task-group__header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.75rem;
+}
+
+.task-group__title {
+    font-weight: 500;
+    font-size: 0.875rem;
+}
+
+/* 页面头部 */
+.task-page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+}
+
+.task-page-title {
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: #1f2937;
+    margin: 0;
+}
+
+/* 标签页 */
+.task-tabs {
+    display: flex;
+    gap: 0.25rem;
+    flex-wrap: wrap;
+}
+
+.task-tab {
+    padding: 0.5rem 1rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--task-muted);
+    border-radius: var(--task-radius);
+    cursor: pointer;
+    transition: all 0.15s ease;
+    text-decoration: none;
+    background: transparent;
+    border: 1px solid transparent;
+}
+
+.task-tab:hover {
+    color: var(--task-primary);
+    background: var(--task-primary-light);
+    text-decoration: none;
+}
+
+.task-tab--active,
+.task-tab.active {
+    color: white;
+    background: var(--task-primary);
+    border-color: var(--task-primary);
+}
+
+.task-tab--active:hover,
+.task-tab.active:hover {
+    color: white;
+    background: var(--task-primary-hover);
+}
+
+/* 浏览器风格标签页 */
+.task-browser-tabs {
+    display: flex;
+    background: var(--task-bg);
+    border-bottom: 1px solid var(--task-border);
+    padding: 0.5rem 0.5rem 0 0.5rem;
+    gap: 0.25rem;
+    border-radius: var(--task-radius) var(--task-radius) 0 0;
+}
+
+.task-browser-tab {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.625rem 1.25rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--task-muted);
+    background: var(--task-bg);
+    border: 1px solid transparent;
+    border-bottom: none;
+    border-radius: var(--task-radius) var(--task-radius) 0 0;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    position: relative;
+    top: 1px;
+}
+
+.task-browser-tab:hover {
+    color: var(--task-primary);
+    background: white;
+}
+
+.task-browser-tab--active {
+    color: var(--task-primary-dark);
+    background: white;
+    border-color: var(--task-border);
+    border-bottom: 1px solid white;
+    z-index: 1;
+}
+
+.task-browser-tab__icon {
+    font-size: 1rem;
+}
+
+.task-browser-tab__badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.25rem;
+    height: 1.25rem;
+    padding: 0 0.375rem;
+    font-size: 0.625rem;
+    font-weight: 600;
+    border-radius: 9999px;
+    background: var(--task-primary-light);
+    color: var(--task-primary-dark);
+}
+
+.task-browser-tab--active .task-browser-tab__badge {
+    background: var(--task-primary);
+    color: white;
+}
+
+.task-tab-content {
+    display: none;
+    background: white;
+    border: 1px solid var(--task-border);
+    border-top: none;
+    border-radius: 0 0 var(--task-radius) var(--task-radius);
+    padding: 1.5rem;
+}
+
+.task-tab-content--active {
+    display: block;
+}
+
+/* 网格布局 */
+.task-grid {
+    display: grid;
+    gap: 1.5rem;
+}
+
+.task-grid--2 {
+    grid-template-columns: repeat(2, 1fr);
+}
+
+.task-grid--3 {
+    grid-template-columns: repeat(3, 1fr);
+}
+
+.task-grid--4 {
+    grid-template-columns: repeat(4, 1fr);
+}
+
+@media (max-width: 768px) {
+    .task-grid--2,
+    .task-grid--3,
+    .task-grid--4 {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* 预设选择器 */
+.task-preset-selector {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+}
+
+.task-preset-option {
+    padding: 1rem;
+    border: 1px solid var(--task-border);
+    border-radius: var(--task-radius);
+    cursor: pointer;
+    transition: all 0.15s ease;
+    text-align: center;
+}
+
+.task-preset-option:hover {
+    border-color: var(--task-primary);
+    background: var(--task-primary-light);
+}
+
+.task-preset-option__name {
+    font-weight: 500;
+    margin-bottom: 0.25rem;
+}
+
+.task-preset-option__desc {
+    font-size: 0.75rem;
+    color: var(--task-muted);
+}
+
+/* 动画 */
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.task-animate-in {
+    animation: fadeIn 0.2s ease;
+}
+
+/* 提示框 */
+.task-alert {
+    padding: 1rem;
+    border-radius: var(--task-radius);
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+}
+
+.task-alert--info {
+    background: var(--task-primary-light);
+    color: var(--task-primary-dark);
+    border: 1px solid rgba(14, 165, 233, 0.2);
+}
+
+.task-alert--success {
+    background: var(--task-success-light);
+    color: #166534;
+    border: 1px solid rgba(34, 197, 94, 0.2);
+}
+
+.task-alert--warning {
+    background: var(--task-warning-light);
+    color: #92400e;
+    border: 1px solid rgba(245, 158, 11, 0.2);
+}
+
+.task-alert--danger {
+    background: var(--task-danger-light);
+    color: #991b1b;
+    border: 1px solid rgba(239, 68, 68, 0.2);
+}
+
+/* 任务点列表样式 */
+.task-point-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.task-point-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+    padding: 1rem 1.5rem;
+    border-bottom: 1px solid var(--task-border);
+    transition: background 0.2s ease;
+}
+
+.task-point-item:last-child {
+    border-bottom: none;
+}
+
+.task-point-item:hover {
+    background: var(--task-bg);
+}
+
+.task-point-item--completed {
+    background: var(--task-success-light);
+}
+
+.task-point-item--completed:hover {
+    background: rgba(34, 197, 94, 0.15);
+}
+
+.task-point-item__status {
+    flex-shrink: 0;
+}
+
+.task-point-item__check {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background: var(--task-border);
+    color: var(--task-muted);
+}
+
+.task-point-item__check--completed {
+    background: var(--task-success);
+    color: white;
+}
+
+.task-point-item__content {
+    flex: 1;
+    min-width: 0;
+}
+
+.task-point-item__name {
+    font-weight: 500;
+    color: #1f2937;
+    margin-bottom: 0.25rem;
+}
+
+.task-point-item__params {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+.task-point-item__completed-badge {
+    flex-shrink: 0;
+}
+
+/* 任务点进度条 */
+.task-point-progress {
+    margin-top: 0.5rem;
+}
+
+.task-point-progress__bar {
+    height: 6px;
+    background: var(--task-border);
+    border-radius: 3px;
+    overflow: hidden;
+    margin-bottom: 0.25rem;
+}
+
+.task-point-progress__fill {
+    height: 100%;
+    background: var(--task-primary);
+    border-radius: 3px;
+    transition: width 0.3s ease;
+}
+
+.task-point-progress__fill--completed {
+    background: var(--task-success);
+}
+
+.task-point-progress__text {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.75rem;
+    color: var(--task-muted);
+}
+
+/* 进度环 */
+.task-progress-ring {
+    position: relative;
+    width: 120px;
+    height: 120px;
+    margin: 0 auto;
+}
+
+.task-progress-ring svg {
+    transform: rotate(-90deg);
+}
+
+.task-progress-ring__text {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+}
+
+.task-progress-ring__percent {
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: var(--task-primary);
+}
+
+/* 完成条件分组 */
+.task-condition-group {
+    background: var(--task-bg);
+    border-radius: var(--task-radius);
+    padding: 0.75rem;
+    margin-bottom: 0.5rem;
+}
+
+.task-condition-group__header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.5rem;
+    font-size: 0.875rem;
+}
+
+.task-condition-group__points {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+}
+
+/* 任务详情元信息 */
+.task-detail-meta__row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+    margin-bottom: 0.75rem;
+}
+
+.task-detail-meta__row:last-child {
+    margin-bottom: 0;
+}
+
+.task-detail-meta__item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.task-detail-meta__label {
+    font-size: 0.75rem;
+    color: var(--task-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.task-detail-meta__value {
+    font-size: 0.875rem;
+    color: #1f2937;
+}
+</style>
